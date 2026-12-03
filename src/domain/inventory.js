@@ -51,6 +51,35 @@ function requireQuantity(quantity) {
   }
 }
 
+function requireIsoDate(value, label) {
+  if (typeof value !== 'string') {
+    invalid(`${label} must be an ISO date string.`);
+  }
+
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const dateTime =
+    /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(
+      value
+    );
+  const match = dateOnly ?? dateTime;
+  if (!match) invalid(`${label} must be an ISO date string.`);
+
+  const [, year, month, day] = match;
+  const calendarDate = new Date(0);
+  calendarDate.setUTCHours(0, 0, 0, 0);
+  calendarDate.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+  if (
+    calendarDate.getUTCFullYear() !== Number(year) ||
+    calendarDate.getUTCMonth() !== Number(month) - 1 ||
+    calendarDate.getUTCDate() !== Number(day) ||
+    !Number.isFinite(Date.parse(dateTime && !/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? `${value}Z` : value))
+  ) {
+    invalid(`${label} must be a real date.`);
+  }
+
+  return value;
+}
+
 function requireTier(store, tierId) {
   const id = requireText(tierId, 'Tier id');
   const tier = store.tiers.get(id);
@@ -73,11 +102,103 @@ export function createStore() {
 export function createEvent(store, details) {
   requireStore(store);
   requireRecord(details, 'Event details');
-  const name = requireText(details.name, 'Event name');
+  const title = requireText(details.title, 'Event title');
+  const city = requireText(details.city, 'Event city');
+  const venue = requireText(details.venue, 'Event venue');
+  const date = requireIsoDate(details.date, 'Event date');
 
-  const event = { id: newId(), name, tierIds: [] };
+  const event = {
+    id: newId(),
+    title,
+    name: title,
+    city,
+    venue,
+    date,
+    published: false,
+    tierIds: []
+  };
   store.events.set(event.id, event);
   return event;
+}
+
+export function publishEvent(store, eventId) {
+  requireStore(store);
+  const id = requireText(eventId, 'Event id');
+  const event = store.events.get(id);
+  if (!event) {
+    throw new DomainError('NOT_FOUND', `Event "${id}" was not found.`);
+  }
+  if (event.tierIds.length === 0) {
+    throw new DomainError(
+      'INVALID_STATE',
+      'An event must have at least one ticket tier before it can be published.'
+    );
+  }
+
+  event.published = true;
+  return event;
+}
+
+export function unpublishEvent(store, eventId) {
+  requireStore(store);
+  const id = requireText(eventId, 'Event id');
+  const event = store.events.get(id);
+  if (!event) {
+    throw new DomainError('NOT_FOUND', `Event "${id}" was not found.`);
+  }
+
+  event.published = false;
+  return event;
+}
+
+export function listEventSummaries(store, options = {}) {
+  requireStore(store);
+  requireRecord(options, 'Event summary options');
+  const { publishedOnly = true } = options;
+  if (typeof publishedOnly !== 'boolean') {
+    invalid('publishedOnly must be a boolean.');
+  }
+
+  const summaries = [];
+  for (const event of store.events.values()) {
+    if (publishedOnly && !event.published) continue;
+
+    const tiers = event.tierIds.map((tierId) => {
+      const tier = store.tiers.get(tierId);
+      if (!tier) {
+        throw new DomainError(
+          'CONFLICT',
+          `Ticket tier "${tierId}" is missing from the inventory store.`
+        );
+      }
+      return {
+        id: tier.id,
+        name: tier.name,
+        priceCents: tier.priceCents,
+        capacity: tier.capacity,
+        sold: tier.sold,
+        seatsLeft: tier.capacity - tier.sold
+      };
+    });
+    const cheapestPriceCents =
+      tiers.length === 0
+        ? null
+        : Math.min(...tiers.map((tier) => tier.priceCents));
+    const seatsLeft = tiers.reduce((total, tier) => total + tier.seatsLeft, 0);
+
+    summaries.push({
+      id: event.id,
+      title: event.title,
+      city: event.city,
+      venue: event.venue,
+      date: event.date,
+      published: event.published,
+      tiers,
+      cheapestPriceCents,
+      seatsLeft
+    });
+  }
+  return summaries;
 }
 
 export function addTier(store, eventId, details) {
@@ -140,7 +261,7 @@ export function bookTickets(store, tierId, attendeeName, quantity) {
     attendeeName: attendee,
     quantity,
     totalCents,
-    status: 'confirmed'
+    status: 'pending'
   };
 
   tier.sold += quantity;
@@ -156,7 +277,7 @@ export function cancelBooking(store, bookingId) {
   if (!booking) {
     throw new DomainError('NOT_FOUND', `Booking "${id}" was not found.`);
   }
-  if (booking.status !== 'confirmed') {
+  if (booking.status !== 'confirmed' && booking.status !== 'pending') {
     throw new DomainError('CONFLICT', 'This booking has already been cancelled.');
   }
 

@@ -10,7 +10,12 @@ import {
 import { DomainError } from '../src/domain/errors.js';
 
 const store = createStore();
-const event = createEvent(store, { name: 'Build 1 Launch Night' });
+const event = createEvent(store, {
+  title: 'Build 1 Launch Night',
+  city: 'Lagos',
+  venue: 'Civic Hall',
+  date: '2026-12-05'
+});
 const tier = addTier(store, event.id, {
   name: 'General admission',
   capacity: 3,

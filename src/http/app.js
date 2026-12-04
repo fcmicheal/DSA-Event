@@ -3,7 +3,12 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
+import { createMemoryRepository } from '../repositories/memory.js';
+import { createBookingService } from '../services/bookingService.js';
+import { createEventService } from '../services/eventService.js';
+import { mockPaymentGateway } from '../lib/mockPaymentGateway.js';
 import { Router } from './router.js';
+import { registerApiRoutes } from './routes.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
 const MAX_JSON_BODY_BYTES = 1_048_576;
@@ -36,7 +41,15 @@ function errorResponse(error) {
     };
   }
   if (error instanceof DomainError) {
-    const statusCode = error.code === 'NOT_FOUND' ? 404 : 400;
+    const statusCode = {
+      NOT_FOUND: 404,
+      FORBIDDEN: 403,
+      PAYMENT_DECLINED: 402,
+      CONFLICT: 409,
+      INVALID_STATE: 409,
+      INVALID_TRANSITION: 409,
+      SOLD_OUT: 409
+    }[error.code] ?? 400;
     return { statusCode, code: error.code, message: error.message };
   }
   return {
@@ -132,7 +145,16 @@ async function serveStaticFile(request, response, pathname, publicDirectory) {
   }
 }
 
-export function createApp({ router = new Router(), publicDirectory = DEFAULT_PUBLIC_DIRECTORY } = {}) {
+export function createApp({
+  router = new Router(),
+  publicDirectory = DEFAULT_PUBLIC_DIRECTORY,
+  repository = createMemoryRepository(),
+  paymentGateway = mockPaymentGateway
+} = {}) {
+  registerApiRoutes(router, {
+    eventService: createEventService(repository),
+    bookingService: createBookingService(repository, paymentGateway)
+  });
   router.add('GET', '/health', () => ({ status: 'ok' }));
 
   return createServer(async (request, response) => {

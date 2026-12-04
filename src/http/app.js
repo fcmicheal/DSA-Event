@@ -12,6 +12,17 @@ import { registerApiRoutes } from './routes.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
 const MAX_JSON_BODY_BYTES = 1_048_576;
+const DOMAIN_ERROR_STATUS_CODES = new Map([
+  ['VALIDATION', 400],
+  ['NOT_FOUND', 404],
+  ['FORBIDDEN', 403],
+  ['PAYMENT_DECLINED', 402],
+  ['CONFLICT', 409],
+  ['INVALID_STATE', 409],
+  ['INVALID_TRANSITION', 409],
+  ['SOLD_OUT', 409],
+  ['NOT_SOLD_OUT', 409]
+]);
 const CONTENT_TYPES = new Map([
   ['.css', 'text/css; charset=utf-8'],
   ['.html', 'text/html; charset=utf-8'],
@@ -41,15 +52,7 @@ function errorResponse(error) {
     };
   }
   if (error instanceof DomainError) {
-    const statusCode = {
-      NOT_FOUND: 404,
-      FORBIDDEN: 403,
-      PAYMENT_DECLINED: 402,
-      CONFLICT: 409,
-      INVALID_STATE: 409,
-      INVALID_TRANSITION: 409,
-      SOLD_OUT: 409
-    }[error.code] ?? 400;
+    const statusCode = DOMAIN_ERROR_STATUS_CODES.get(error.code) ?? 400;
     return { statusCode, code: error.code, message: error.message };
   }
   return {

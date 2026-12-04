@@ -1,26 +1,11 @@
 import { DomainError } from '../domain/errors.js';
 import { assertTransition } from '../domain/bookingStateMachine.js';
-import { MAX_TICKETS_PER_BOOKING } from '../domain/inventory.js';
 import { newId, newReference } from '../domain/ids.js';
+import { requireQuantity, requireText } from '../domain/validation.js';
+import { SUCCESS_TOKEN } from '../lib/mockPaymentGateway.js';
 
 function requireUserId(userId) {
-  if (typeof userId !== 'string' || userId.trim().length === 0) {
-    throw new DomainError('VALIDATION', 'A non-empty user id is required.');
-  }
-  return userId.trim();
-}
-
-function requireQuantity(quantity) {
-  if (
-    !Number.isSafeInteger(quantity) ||
-    quantity < 1 ||
-    quantity > MAX_TICKETS_PER_BOOKING
-  ) {
-    throw new DomainError(
-      'VALIDATION',
-      `Ticket quantity must be a whole number from 1 to ${MAX_TICKETS_PER_BOOKING}.`
-    );
-  }
+  return requireText(userId, 'User id');
 }
 
 function requireBooking(booking, reference) {
@@ -78,10 +63,10 @@ export function createBookingService(repository, paymentGateway) {
       return repository.createBooking(booking);
     },
 
-    async payBooking(reference, userId, { decline = false } = {}) {
+    async payBooking(reference, userId, { paymentToken = SUCCESS_TOKEN } = {}) {
       const attendeeId = requireUserId(userId);
-      if (typeof decline !== 'boolean') {
-        throw new DomainError('VALIDATION', 'decline must be a boolean.');
+      if (typeof paymentToken !== 'string' || paymentToken.trim().length === 0) {
+        throw new DomainError('VALIDATION', 'A non-empty payment token is required.');
       }
       const booking = requireBooking(
         await repository.getBookingByReference(reference),
@@ -90,11 +75,15 @@ export function createBookingService(repository, paymentGateway) {
       requireOwner(booking, attendeeId);
       assertTransition(booking.status, 'paid');
 
-      const result = await paymentGateway.charge({ decline });
+      const result = await paymentGateway.charge({
+        amountCents: booking.totalCents,
+        paymentToken,
+        idempotencyKey: booking.reference
+      });
       if (result.status === 'declined') {
         throw new DomainError('PAYMENT_DECLINED', 'The mock payment was declined.');
       }
-      if (result.status !== 'success') {
+      if (result.status !== 'succeeded') {
         throw new Error('The mock payment gateway returned an unknown result.');
       }
 

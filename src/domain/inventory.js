@@ -2,19 +2,23 @@ import { DomainError } from './errors.js';
 import { newId, newReference } from './ids.js';
 import { Queue } from './waitlistQueue.js';
 import { summarizeEvent } from './eventSearch.js';
+import {
+  invalid,
+  requireIsoDate,
+  requireNonNegativeSafeInteger,
+  requirePositiveSafeInteger,
+  requireQuantity,
+  requireRecord,
+  requireText
+} from './validation.js';
+export { MAX_TICKETS_PER_BOOKING } from './validation.js';
 
 // Build 1: the domain core, running entirely in memory.
 // No server, no database. Just objects, Maps and rules.
 // Build 4 replaces this file with services + repositories.
 
-export const MAX_TICKETS_PER_BOOKING = 10;
-
 // Bookings in these states are holding seats. A cancelled one is not.
 const HOLDS_SEATS = new Set(['pending', 'paid', 'confirmed']);
-
-function invalid(message) {
-  throw new DomainError('VALIDATION', message);
-}
 
 function requireStore(store) {
   if (
@@ -28,64 +32,6 @@ function requireStore(store) {
   ) {
     invalid('A valid inventory store is required.');
   }
-}
-
-function requireText(value, label) {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    invalid(`${label} must be a non-empty string.`);
-  }
-  return value.trim();
-}
-
-function requireRecord(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    invalid(`${label} must be an object.`);
-  }
-}
-
-function requirePositiveSafeInteger(value, label) {
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    invalid(`${label} must be a positive whole number.`);
-  }
-}
-
-function requireQuantity(quantity) {
-  if (
-    !Number.isSafeInteger(quantity) ||
-    quantity < 1 ||
-    quantity > MAX_TICKETS_PER_BOOKING
-  ) {
-    invalid(`Ticket quantity must be a whole number from 1 to ${MAX_TICKETS_PER_BOOKING}.`);
-  }
-}
-
-function requireIsoDate(value, label) {
-  if (typeof value !== 'string') {
-    invalid(`${label} must be an ISO date string.`);
-  }
-
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const dateTime =
-    /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(
-      value
-    );
-  const match = dateOnly ?? dateTime;
-  if (!match) invalid(`${label} must be an ISO date string.`);
-
-  const [, year, month, day] = match;
-  const calendarDate = new Date(0);
-  calendarDate.setUTCHours(0, 0, 0, 0);
-  calendarDate.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
-  if (
-    calendarDate.getUTCFullYear() !== Number(year) ||
-    calendarDate.getUTCMonth() !== Number(month) - 1 ||
-    calendarDate.getUTCDate() !== Number(day) ||
-    !Number.isFinite(Date.parse(dateTime && !/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? `${value}Z` : value))
-  ) {
-    invalid(`${label} must be a real date.`);
-  }
-
-  return value;
 }
 
 function requireTier(store, tierId) {
@@ -206,9 +152,7 @@ export function addTier(store, eventId, details) {
   requireRecord(details, 'Ticket tier details');
   const name = requireText(details.name, 'Ticket tier name');
   requirePositiveSafeInteger(details.capacity, 'Capacity');
-  if (!Number.isSafeInteger(details.priceCents) || details.priceCents < 0) {
-    invalid('Price in cents must be a non-negative whole number.');
-  }
+  requireNonNegativeSafeInteger(details.priceCents, 'Price in cents');
 
   const tier = {
     id: newId(),

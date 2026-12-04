@@ -62,12 +62,12 @@ curl -X POST http://localhost:3000/api/bookings \
 
 ## Pay for a booking
 
-The mock gateway succeeds by default. Set `decline` to `true` to simulate a
-decline; the booking remains pending and can be retried.
+The mock gateway succeeds with `tok_success`. Use `tok_declined` (or any other
+token) to simulate a decline; the booking remains pending and can be retried.
 
 ```bash
 curl -X POST http://localhost:3000/api/bookings/PAY_BOOKING_REFERENCE/pay \
   -H "Content-Type: application/json" \
   -H "x-user-id: attendee-1" \
-  -d '{"decline":false}'
+  -d '{"paymentToken":"tok_success"}'
 ```

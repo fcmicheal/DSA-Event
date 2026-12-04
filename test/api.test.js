@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request as httpRequest } from 'node:http';
 import { createApp } from '../src/http/app.js';
-import { mockPaymentGateway } from '../src/lib/mockPaymentGateway.js';
+import {
+  mockPaymentGateway,
+  SUCCESS_TOKEN
+} from '../src/lib/mockPaymentGateway.js';
 
 async function withServer(server, run) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -39,10 +42,13 @@ function request(url, { method = 'GET', userId, body } = {}) {
 
 test('real API supports event publishing, search, bookings, payment and cancellation', async () => {
   let chargeCount = 0;
+  const chargeInputs = [];
   const paymentGateway = {
     async charge(input) {
       chargeCount += 1;
-      assert.deepEqual(Object.keys(input), ['decline']);
+      chargeInputs.push(input);
+      assert.equal(Number.isSafeInteger(input.amountCents), true);
+      assert.ok(input.idempotencyKey);
       return mockPaymentGateway.charge(input);
     }
   };
@@ -72,6 +78,13 @@ test('real API supports event publishing, search, bookings, payment and cancella
       body: { title: 'Invalid', city: 'Lagos', venue: 'Hall', date: '2026-02-30' }
     });
     assert.equal(invalidEvent.body.error.code, 'VALIDATION');
+
+    const missingEventTier = await request(`${baseUrl}/api/events/missing-event/tiers`, {
+      method: 'POST',
+      body: { name: 'General', priceCents: 1250, capacity: 5 }
+    });
+    assert.equal(missingEventTier.statusCode, 404);
+    assert.equal(missingEventTier.body.error.code, 'NOT_FOUND');
 
     const tierResponse = await request(`${baseUrl}/api/events/${created.body.id}/tiers`, {
       method: 'POST',
@@ -139,10 +152,15 @@ test('real API supports event publishing, search, bookings, payment and cancella
 
     const paid = await request(
       `${baseUrl}/api/bookings/${paymentBooking.body.reference}/pay`,
-      { method: 'POST', userId: 'attendee-1' }
+      { method: 'POST', userId: 'attendee-1', body: { paymentToken: SUCCESS_TOKEN } }
     );
     assert.equal(paid.body.status, 'paid');
     assert.equal(chargeCount, 2);
+    assert.deepEqual(chargeInputs.map(({ amountCents }) => amountCents), [2500, 2500]);
+    assert.deepEqual(
+      chargeInputs.map(({ idempotencyKey }) => idempotencyKey),
+      [paymentBooking.body.reference, paymentBooking.body.reference]
+    );
 
     const duplicatePayment = await request(
       `${baseUrl}/api/bookings/${paymentBooking.body.reference}/pay`,

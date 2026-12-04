@@ -1,57 +1,14 @@
 import { DomainError } from '../domain/errors.js';
 import { searchEvents, summarizeEvent } from '../domain/eventSearch.js';
 import { newId } from '../domain/ids.js';
-
-const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-const ISO_DATE_TIME_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/;
-
-function invalid(message) {
-  throw new DomainError('VALIDATION', message);
-}
-
-function requireRecord(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    invalid(`${label} must be an object.`);
-  }
-}
-
-function requireText(value, label) {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    invalid(`${label} must be a non-empty string.`);
-  }
-  return value.trim();
-}
-
-function requireIsoDate(value, label) {
-  if (typeof value !== 'string') invalid(`${label} must be an ISO date string.`);
-
-  const dateOnly = DATE_ONLY_PATTERN.exec(value);
-  const dateTime = ISO_DATE_TIME_PATTERN.exec(value);
-  const match = dateOnly ?? dateTime;
-  if (!match) invalid(`${label} must be an ISO date string.`);
-
-  const [, yearText, monthText, dayText] = match;
-  const year = Number(yearText);
-  const month = Number(monthText);
-  const day = Number(dayText);
-  const calendarDate = new Date(0);
-  calendarDate.setUTCHours(0, 0, 0, 0);
-  calendarDate.setUTCFullYear(year, month - 1, day);
-
-  if (
-    calendarDate.getUTCFullYear() !== year ||
-    calendarDate.getUTCMonth() !== month - 1 ||
-    calendarDate.getUTCDate() !== day ||
-    !Number.isFinite(Date.parse(
-      dateTime && !/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? `${value}Z` : value
-    ))
-  ) {
-    invalid(`${label} must be a real date.`);
-  }
-
-  return value;
-}
+import {
+  invalid,
+  requireIsoDate,
+  requireNonNegativeSafeInteger,
+  requirePositiveSafeInteger,
+  requireRecord,
+  requireText
+} from '../domain/validation.js';
 
 function normalizeCriteria(criteria) {
   const normalized = { ...criteria };
@@ -90,12 +47,8 @@ export function createEventService(repository) {
       if (!event) throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
       requireRecord(details, 'Ticket tier details');
       const name = requireText(details.name, 'Ticket tier name');
-      if (!Number.isSafeInteger(details.capacity) || details.capacity < 1) {
-        invalid('Capacity must be a positive whole number.');
-      }
-      if (!Number.isSafeInteger(details.priceCents) || details.priceCents < 0) {
-        invalid('Price in cents must be a non-negative whole number.');
-      }
+      requirePositiveSafeInteger(details.capacity, 'Capacity');
+      requireNonNegativeSafeInteger(details.priceCents, 'Price in cents');
 
       const tier = {
         id: newId(),

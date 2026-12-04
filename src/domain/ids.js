@@ -23,3 +23,5 @@ export function newReference() {
 
   return `${reference.slice(0, 4)}-${reference.slice(4)}`;
 }
+
+export const referenceCode = newReference;

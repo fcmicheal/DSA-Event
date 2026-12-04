@@ -7,10 +7,19 @@ import {
   createEvent,
   createStore,
   listEventSummaries,
+  joinWaitlist,
+  offerNextOnWaitlist,
   publishEvent,
+  seatsLeft,
   unpublishEvent
 } from '../src/domain/inventory.js';
-import { filterEvents, searchEvents, sortEvents } from '../src/domain/eventSearch.js';
+import {
+  filterEvents,
+  searchEvents,
+  SORT_OPTIONS,
+  sortEvents,
+  summarizeEvent
+} from '../src/domain/eventSearch.js';
 import { DomainError } from '../src/domain/errors.js';
 import { mergeSort } from '../src/domain/sorting.js';
 
@@ -368,4 +377,79 @@ test('cancelling twice reports CONFLICT and does not release seats a second time
   assert.equal(tier.sold, 0);
   assertDomainCode(() => cancelBooking(store, booking.id), 'CONFLICT');
   assert.equal(tier.sold, 0);
+});
+
+test('summarizeEvent prepares a complete public event summary without changing its inputs', () => {
+  const event = {
+    id: 'event-1',
+    title: 'Lagos Tech Meetup',
+    city: 'Lagos',
+    venue: 'Civic Hall',
+    date: '2026-12-05',
+    published: true
+  };
+  const tiers = [
+    { id: 'tier-1', name: 'General', priceCents: 500, capacity: 10, sold: 3 }
+  ];
+  const summary = summarizeEvent(event, tiers);
+
+  assert.equal(summary.cheapestPriceCents, 500);
+  assert.equal(summary.seatsLeft, 7);
+  assert.equal(summary.tiers[0].seatsLeft, 7);
+  assert.equal(summary.tierCount, 1);
+  assert.equal(summary.minPriceCents, 500);
+  assert.equal(summary.startsAt, '2026-12-05');
+  assert.equal(summary.status, 'published');
+  assert.equal(seatsLeft(tiers[0]), 7);
+  assert.deepEqual(tiers, [
+    { id: 'tier-1', name: 'General', priceCents: 500, capacity: 10, sold: 3 }
+  ]);
+});
+
+test('search helpers support startsAt and minPriceCents summaries with default date sorting', () => {
+  const events = [
+    {
+      id: 'later',
+      title: 'alpha',
+      city: 'Lagos',
+      venue: 'Hall',
+      startsAt: '2026-12-06T09:00:00Z',
+      minPriceCents: 500,
+      seatsLeft: 2
+    },
+    {
+      id: 'earlier',
+      title: 'Alpha',
+      city: 'Lagos',
+      venue: 'Hall',
+      startsAt: '2026-12-05T09:00:00Z',
+      minPriceCents: 300,
+      seatsLeft: 2
+    }
+  ];
+
+  assert.deepEqual(SORT_OPTIONS, ['date', 'price', 'availability']);
+  assert.deepEqual(
+    searchEvents(events, { from: '2026-12-05', maxPriceCents: 400 })
+      .map((event) => event.id),
+    ['earlier']
+  );
+  assert.deepEqual(sortEvents(events).map((event) => event.id), ['earlier', 'later']);
+});
+
+test('waitlist entries are offered only when the head quantity fits the remaining seats', () => {
+  const store = makeStore();
+  const event = createValidEvent(store);
+  const tier = addTier(store, event.id, {
+    name: 'General',
+    priceCents: 100,
+    capacity: 2
+  });
+  bookTickets(store, tier.id, 'First', 2);
+
+  const entry = joinWaitlist(store, tier.id, 'Waiting attendee', 1);
+  assert.equal(offerNextOnWaitlist(store, tier.id), undefined);
+
+  cancelBooking(store, [...store.bookings.values()][0].id);
+  assert.equal(offerNextOnWaitlist(store, tier.id).id, entry.id);
 });

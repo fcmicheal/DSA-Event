@@ -1,6 +1,7 @@
 import { DomainError } from './errors.js';
 import { mergeSort } from './sorting.js';
 
+// Pure functions: event data in, prepared event data out; no store or side effects.
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_DATE_TIME_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/;
@@ -17,6 +18,53 @@ function requireRecord(value, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     invalid(`${label} must be an object.`);
   }
+}
+
+export function summarizeEvent(event, tiers = []) {
+  requireRecord(event, 'Event');
+  if (!Array.isArray(tiers)) invalid('Event tiers must be an array.');
+
+  const tierSummaries = tiers.filter(Boolean).map((tier) => {
+    requireRecord(tier, 'Ticket tier');
+    if (!Number.isSafeInteger(tier.priceCents) || tier.priceCents < 0) {
+      invalid('Event prices must be non-negative whole cents.');
+    }
+    if (!Number.isSafeInteger(tier.capacity) || tier.capacity < 0 ||
+        !Number.isSafeInteger(tier.sold) || tier.sold < 0) {
+      invalid('Ticket tier inventory must contain non-negative whole numbers.');
+    }
+
+    return {
+      id: tier.id,
+      name: tier.name,
+      priceCents: tier.priceCents,
+      capacity: tier.capacity,
+      sold: tier.sold,
+      seatsLeft: tier.capacity - tier.sold
+    };
+  });
+
+  const cheapestPriceCents = tierSummaries.length === 0
+    ? null
+    : Math.min(...tierSummaries.map((tier) => tier.priceCents));
+  const startsAt = event.startsAt ?? event.date;
+  const status = event.status ?? (event.published ? 'published' : 'draft');
+
+  return {
+    id: event.id,
+    title: event.title,
+    city: event.city,
+    venue: event.venue,
+    date: startsAt,
+    startsAt,
+    published: event.published ?? status === 'published',
+    status,
+    tiers: tierSummaries,
+    tierCount: tierSummaries.length,
+    cheapestPriceCents,
+    minPriceCents: cheapestPriceCents,
+    seatsLeft: tierSummaries.reduce((total, tier) => total + tier.seatsLeft, 0)
+  };
 }
 
 function parseIsoDate(value, label, endOfDate = false) {
@@ -62,6 +110,14 @@ function requireTextField(event, field, label) {
 }
 
 function pricesFor(event) {
+  if (Object.hasOwn(event, 'minPriceCents')) {
+    const price = event.minPriceCents;
+    if (price === null) return null;
+    if (!Number.isSafeInteger(price) || price < 0) {
+      invalid('Event prices must be non-negative whole cents.');
+    }
+    return price;
+  }
   if (Object.hasOwn(event, 'cheapestPriceCents')) {
     const price = event.cheapestPriceCents;
     if (price === null) return null;
@@ -114,10 +170,16 @@ function compareText(left, right) {
 
 function compareTitleAndId(left, right) {
   return (
-    compareText(left.title, right.title) ||
+    compareText(left.title.toLowerCase(), right.title.toLowerCase()) ||
     compareText(left.id, right.id)
   );
 }
+
+function eventDate(event) {
+  return event.startsAt ?? event.date;
+}
+
+export const SORT_OPTIONS = Object.freeze(['date', 'price', 'availability']);
 
 export function filterEvents(summaries, criteria = {}) {
   requireSummaries(summaries);
@@ -157,7 +219,7 @@ export function filterEvents(summaries, criteria = {}) {
       if (eventCity !== requestedCity) return false;
     }
     if (fromTime !== null || toTime !== null) {
-      const eventTime = parseIsoDate(event.date, 'Event date');
+      const eventTime = parseIsoDate(eventDate(event), 'Event date');
       if (fromTime !== null && eventTime < fromTime) return false;
       if (toTime !== null && eventTime > toTime) return false;
     }
@@ -170,10 +232,10 @@ export function filterEvents(summaries, criteria = {}) {
   });
 }
 
-export function sortEvents(summaries, sortBy) {
+export function sortEvents(summaries, sortBy = 'date') {
   requireSummaries(summaries);
-  if (!['date', 'price', 'availability'].includes(sortBy)) {
-    invalid(`Unknown event sort option "${sortBy}".`);
+  if (!SORT_OPTIONS.includes(sortBy)) {
+    invalid(`sort must be one of: ${SORT_OPTIONS.join(', ')}`);
   }
 
   const decorated = summaries.map((event) => {
@@ -183,7 +245,7 @@ export function sortEvents(summaries, sortBy) {
     let value;
 
     if (sortBy === 'date') {
-      value = parseIsoDate(event.date, 'Event date');
+      value = parseIsoDate(eventDate(event), 'Event date');
     } else if (sortBy === 'price') {
       value = pricesFor(event);
     } else {
@@ -212,5 +274,5 @@ export function sortEvents(summaries, sortBy) {
 }
 
 export function searchEvents(summaries, criteria, sortBy) {
-  return sortEvents(filterEvents(summaries, criteria), sortBy);
+  return sortEvents(filterEvents(summaries, criteria), sortBy ?? 'date');
 }

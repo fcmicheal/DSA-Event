@@ -1,8 +1,16 @@
 import { DomainError } from './errors.js';
 import { newId, newReference } from './ids.js';
 import { Queue } from './waitlistQueue.js';
+import { summarizeEvent } from './eventSearch.js';
 
-const MAX_TICKETS_PER_BOOKING = 10;
+// Build 1: the domain core, running entirely in memory.
+// No server, no database. Just objects, Maps and rules.
+// Build 4 replaces this file with services + repositories.
+
+export const MAX_TICKETS_PER_BOOKING = 10;
+
+// Bookings in these states are holding seats. A cancelled one is not.
+const HOLDS_SEATS = new Set(['pending', 'paid', 'confirmed']);
 
 function invalid(message) {
   throw new DomainError('VALIDATION', message);
@@ -171,34 +179,20 @@ export function listEventSummaries(store, options = {}) {
           `Ticket tier "${tierId}" is missing from the inventory store.`
         );
       }
-      return {
-        id: tier.id,
-        name: tier.name,
-        priceCents: tier.priceCents,
-        capacity: tier.capacity,
-        sold: tier.sold,
-        seatsLeft: tier.capacity - tier.sold
-      };
+      return tier;
     });
-    const cheapestPriceCents =
-      tiers.length === 0
-        ? null
-        : Math.min(...tiers.map((tier) => tier.priceCents));
-    const seatsLeft = tiers.reduce((total, tier) => total + tier.seatsLeft, 0);
-
-    summaries.push({
-      id: event.id,
-      title: event.title,
-      city: event.city,
-      venue: event.venue,
-      date: event.date,
-      published: event.published,
-      tiers,
-      cheapestPriceCents,
-      seatsLeft
-    });
+    summaries.push(summarizeEvent(event, tiers));
   }
   return summaries;
+}
+
+export function seatsLeft(tier) {
+  requireRecord(tier, 'Ticket tier');
+  if (!Number.isSafeInteger(tier.capacity) || tier.capacity < 0 ||
+      !Number.isSafeInteger(tier.sold) || tier.sold < 0) {
+    invalid('Ticket tier inventory must contain non-negative whole numbers.');
+  }
+  return tier.capacity - tier.sold;
 }
 
 export function addTier(store, eventId, details) {
@@ -277,8 +271,11 @@ export function cancelBooking(store, bookingId) {
   if (!booking) {
     throw new DomainError('NOT_FOUND', `Booking "${id}" was not found.`);
   }
-  if (booking.status !== 'confirmed' && booking.status !== 'pending') {
-    throw new DomainError('CONFLICT', 'This booking has already been cancelled.');
+  if (!HOLDS_SEATS.has(booking.status)) {
+    throw new DomainError(
+      'CONFLICT',
+      `A ${booking.status} booking cannot be cancelled.`
+    );
   }
 
   const tier = store.tiers.get(booking.tierId);
@@ -302,6 +299,12 @@ export function joinWaitlist(store, tierId, attendeeName, quantity = 1) {
   const tier = requireTier(store, tierId);
   const attendee = requireText(attendeeName, 'Attendee name');
   requireQuantity(quantity);
+  if (tier.capacity - tier.sold >= quantity) {
+    throw new DomainError(
+      'NOT_SOLD_OUT',
+      'Seats are available, so book them instead.'
+    );
+  }
 
   let queue = store.waitlists.get(tier.id);
   if (!queue) {
@@ -317,4 +320,13 @@ export function joinWaitlist(store, tierId, attendeeName, quantity = 1) {
   };
   queue.enqueue(entry);
   return entry;
+}
+
+export function offerNextOnWaitlist(store, tierId) {
+  requireStore(store);
+  const tier = requireTier(store, tierId);
+  const queue = store.waitlists.get(tier.id);
+  const head = queue?.peek();
+  if (!head || tier.capacity - tier.sold < head.quantity) return undefined;
+  return queue.dequeue();
 }

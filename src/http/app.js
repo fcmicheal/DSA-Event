@@ -7,6 +7,7 @@ import { createMemoryRepository } from '../repositories/memory.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
 import { mockPaymentGateway } from '../lib/mockPaymentGateway.js';
+import openapi from './openapi.js';
 import { Router } from './router.js';
 import { registerApiRoutes } from './routes.js';
 
@@ -158,6 +159,7 @@ export function createApp({
     eventService: createEventService(repository),
     bookingService: createBookingService(repository, paymentGateway)
   });
+  router.add('GET', '/openapi.json', () => openapi);
   router.add('GET', '/health', () => ({ status: 'ok' }));
 
   return createServer(async (request, response) => {
@@ -182,7 +184,8 @@ export function createApp({
       }
 
       if (request.method === 'GET' || request.method === 'HEAD') {
-        await serveStaticFile(request, response, url.pathname, publicDirectory);
+        const staticPathname = url.pathname === '/docs' ? '/docs.html' : url.pathname;
+        await serveStaticFile(request, response, staticPathname, publicDirectory);
         return;
       }
 

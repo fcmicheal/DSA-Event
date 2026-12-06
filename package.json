@@ -10,6 +10,7 @@
     "test": "node --test",
     "demo": "node scripts/demo.js",
     "benchmark": "node scripts/benchmark-lookup.js",
+    "export:openapi": "node scripts/export-openapi.js",
     "start": "node src/server.js"
   }
 }

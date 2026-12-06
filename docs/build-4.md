@@ -10,6 +10,9 @@
 - Every call in `docs/api-examples.md` works with `curl`.
 - Errors always come back in the same shape.
 - `npm test` includes API-level tests.
+- `/docs` lists every route, its inputs and errors, and can send requests using the OpenAPI spec.
+- The Hoppscotch Build 4 collection runs in order using the supplied local environment.
+- `npm run export:openapi` refreshes the importable OpenAPI documents from `src/http/openapi.js`.
 
 ## User stories in this build
 

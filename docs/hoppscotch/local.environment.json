@@ -1,0 +1,36 @@
+{
+  "v": "1",
+  "name": "Local",
+  "variables": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "secret": false
+    },
+    {
+      "key": "userId",
+      "value": "attendee-1",
+      "secret": false
+    },
+    {
+      "key": "eventId",
+      "value": "",
+      "secret": false
+    },
+    {
+      "key": "tierId",
+      "value": "",
+      "secret": false
+    },
+    {
+      "key": "paymentBookingReference",
+      "value": "",
+      "secret": false
+    },
+    {
+      "key": "cancelBookingReference",
+      "value": "",
+      "secret": false
+    }
+  ]
+}

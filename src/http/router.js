@@ -1,6 +1,10 @@
 export class Router {
   #routes = [];
 
+  get registeredRoutes() {
+    return this.#routes.map(({ method, path }) => ({ method, path }));
+  }
+
   add(method, path, handler) {
     if (typeof method !== 'string' || typeof path !== 'string' || typeof handler !== 'function') {
       throw new TypeError('A route requires a method, path, and handler.');

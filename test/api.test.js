@@ -119,6 +119,9 @@ test('real API supports event publishing, search, bookings, payment and cancella
     });
     assert.equal(paymentBooking.body.status, 'pending');
     assert.equal(paymentBooking.body.totalCents, 2500);
+    assert.ok(paymentBooking.body.createdAt);
+    assert.equal('id' in paymentBooking.body, false);
+    assert.equal('userId' in paymentBooking.body, false);
 
     const soldOut = await request(`${baseUrl}/api/bookings`, {
       method: 'POST',
@@ -155,6 +158,8 @@ test('real API supports event publishing, search, bookings, payment and cancella
       { method: 'POST', userId: 'attendee-1', body: { paymentToken: SUCCESS_TOKEN } }
     );
     assert.equal(paid.body.status, 'paid');
+    assert.ok(paid.body.paidAt);
+    assert.equal('chargeId' in paid.body, false);
     assert.equal(chargeCount, 2);
     assert.deepEqual(chargeInputs.map(({ amountCents }) => amountCents), [2500, 2500]);
     assert.deepEqual(
@@ -185,6 +190,7 @@ test('real API supports event publishing, search, bookings, payment and cancella
       { method: 'POST', userId: 'attendee-1' }
     );
     assert.equal(cancelled.body.status, 'cancelled');
+    assert.ok(cancelled.body.cancelledAt);
 
     const payCancelled = await request(
       `${baseUrl}/api/bookings/${cancellationBooking.body.reference}/pay`,

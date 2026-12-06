@@ -1,0 +1,239 @@
+{
+  "v": "3",
+  "name": "DSA Event Ticketing - Build 4",
+  "folders": [
+    {
+      "v": "1",
+      "name": "01 - Create and publish",
+      "folders": [],
+      "requests": [
+        {
+          "v": "1",
+          "name": "Create event",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/events",
+          "params": [],
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "pw.env.set(\"eventId\", pw.response.body.id);",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"title\": \"Lagos Tech Meetup\",\n  \"city\": \"Lagos\",\n  \"venue\": \"Civic Hall\",\n  \"date\": \"2026-12-05\"\n}"
+          },
+          "requestVariables": []
+        },
+        {
+          "v": "1",
+          "name": "Add ticket tier",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/events/<<eventId>>/tiers",
+          "params": [],
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "pw.env.set(\"tierId\", pw.response.body.id);",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"name\": \"General\",\n  \"priceCents\": 1250,\n  \"capacity\": 100\n}"
+          },
+          "requestVariables": []
+        },
+        {
+          "v": "1",
+          "name": "Publish event",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/events/<<eventId>>/publish",
+          "params": [],
+          "headers": [],
+          "preRequestScript": "",
+          "testScript": "",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": ""
+          },
+          "requestVariables": []
+        },
+        {
+          "v": "1",
+          "name": "Search published events",
+          "method": "GET",
+          "endpoint": "<<baseUrl>>/api/events",
+          "params": [
+            {
+              "key": "city",
+              "value": "Lagos",
+              "active": true
+            },
+            {
+              "key": "sort",
+              "value": "date",
+              "active": true
+            }
+          ],
+          "headers": [],
+          "preRequestScript": "",
+          "testScript": "",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": ""
+          },
+          "requestVariables": []
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "name": "02 - Book and pay",
+      "folders": [],
+      "requests": [
+        {
+          "v": "1",
+          "name": "Create booking for payment",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/bookings",
+          "params": [],
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json",
+              "active": true
+            },
+            {
+              "key": "x-user-id",
+              "value": "<<userId>>",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "pw.env.set(\"paymentBookingReference\", pw.response.body.reference);",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"tierId\": \"<<tierId>>\",\n  \"quantity\": 1\n}"
+          },
+          "requestVariables": []
+        },
+        {
+          "v": "1",
+          "name": "Pay for booking",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/bookings/<<paymentBookingReference>>/pay",
+          "params": [],
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json",
+              "active": true
+            },
+            {
+              "key": "x-user-id",
+              "value": "<<userId>>",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"paymentToken\": \"tok_success\"\n}"
+          },
+          "requestVariables": []
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "name": "03 - Cancel unpaid booking",
+      "folders": [],
+      "requests": [
+        {
+          "v": "1",
+          "name": "Create booking for cancellation",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/bookings",
+          "params": [],
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json",
+              "active": true
+            },
+            {
+              "key": "x-user-id",
+              "value": "<<userId>>",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "pw.env.set(\"cancelBookingReference\", pw.response.body.reference);",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"tierId\": \"<<tierId>>\",\n  \"quantity\": 1\n}"
+          },
+          "requestVariables": []
+        },
+        {
+          "v": "1",
+          "name": "Cancel unpaid booking",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/bookings/<<cancelBookingReference>>/cancel",
+          "params": [],
+          "headers": [
+            {
+              "key": "x-user-id",
+              "value": "<<userId>>",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": ""
+          },
+          "requestVariables": []
+        }
+      ]
+    }
+  ],
+  "requests": [],
+  "auth": {
+    "authType": "inherit"
+  },
+  "headers": [],
+  "variables": []
+}

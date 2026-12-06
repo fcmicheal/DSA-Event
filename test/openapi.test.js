@@ -54,11 +54,17 @@ test('Hoppscotch files provide ordered requests and ids for the next steps', asy
     `${request.endpoint}\n${request.body.body}`
   ).join('\n');
   const environmentVariables = new Set(environment.variables.map(({ key }) => key));
+  const organizerHeader = requests.some((request) =>
+    request.headers.some(({ key, value }) =>
+      key.toLowerCase() === 'x-user-id' && value === '<<organizerId>>'
+    )
+  );
 
   assert.deepEqual(collection.folders.map(({ name }) => name), [
     '01 - Create and publish',
     '02 - Book and pay',
-    '03 - Cancel unpaid booking'
+    '03 - Cancel unpaid booking',
+    '04 - Unpublish event'
   ]);
   for (const id of [
     'eventId',
@@ -70,6 +76,8 @@ test('Hoppscotch files provide ordered requests and ids for the next steps', asy
     assert.ok(scripts.includes(`pw.env.set("${id}"`), `a request should save ${id}`);
     assert.ok(requestInputs.includes(`<<${id}>>`), `a later request should use ${id}`);
   }
+  assert.ok(environmentVariables.has('organizerId'));
+  assert.ok(organizerHeader);
 });
 
 test('OpenAPI JSON, exported documents, and interactive docs are served', async (context) => {
@@ -94,7 +102,6 @@ test('OpenAPI JSON, exported documents, and interactive docs are served', async 
   assert.equal(docsResponse.status, 200);
   assert.match(docsResponse.headers.get('content-type'), /text\/html/);
   const docsHtml = await docsResponse.text();
-  assert.match(docsHtml, /fetch\('\/openapi\.json'\)/);
-  assert.match(docsHtml, /Responses and errors/);
-  assert.match(docsHtml, /Send request/);
+  assert.match(docsHtml, /Scalar\.createApiReference/);
+  assert.match(docsHtml, /url: '\/openapi\.json'/);
 });

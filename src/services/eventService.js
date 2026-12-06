@@ -27,24 +27,47 @@ function normalizeCriteria(criteria) {
   return normalized;
 }
 
+function publicEvent(event) {
+  const { ownerId, ...visible } = event;
+  const startsAt = event.startsAt ?? event.date;
+  return {
+    ...visible,
+    startsAt,
+    status: event.published ? 'published' : 'draft'
+  };
+}
+
+function assertEventOwner(event, ownerId) {
+  if (event.ownerId !== ownerId) {
+    throw new DomainError('FORBIDDEN', 'Only the organizer who created this event can do that.');
+  }
+}
+
 export function createEventService(repository) {
   return {
-    async createEvent(details) {
+    async createEvent(details, ownerId) {
       requireRecord(details, 'Event details');
+      const startsAt = requireIsoDate(
+        details.startsAt ?? details.date,
+        'Event start time'
+      );
       const event = {
         id: newId(),
         title: requireText(details.title, 'Event title'),
         city: requireText(details.city, 'Event city'),
         venue: requireText(details.venue, 'Event venue'),
-        date: requireIsoDate(details.date, 'Event date'),
+        startsAt,
+        date: startsAt,
+        ownerId: requireText(ownerId, 'User id'),
         published: false
       };
-      return repository.createEvent(event);
+      return publicEvent(await repository.createEvent(event));
     },
 
-    async addTier(eventId, details) {
+    async addTier(eventId, details, ownerId) {
       const event = await repository.getEvent(eventId);
       if (!event) throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
+      assertEventOwner(event, ownerId);
       requireRecord(details, 'Ticket tier details');
       const name = requireText(details.name, 'Ticket tier name');
       requirePositiveSafeInteger(details.capacity, 'Capacity');
@@ -62,9 +85,10 @@ export function createEventService(repository) {
       return { ...tier, seatsLeft: tier.capacity };
     },
 
-    async publishEvent(eventId) {
+    async publishEvent(eventId, ownerId) {
       const event = await repository.getEvent(eventId);
       if (!event) throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
+      assertEventOwner(event, ownerId);
       const tiers = await repository.listTiersForEvent(event.id);
       if (tiers.length === 0) {
         throw new DomainError(
@@ -73,7 +97,30 @@ export function createEventService(repository) {
         );
       }
       event.published = true;
-      return repository.updateEvent(event);
+      return publicEvent(await repository.updateEvent(event));
+    },
+
+    async unpublishEvent(eventId, ownerId) {
+      const event = await repository.getEvent(eventId);
+      if (!event) throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
+      assertEventOwner(event, ownerId);
+      event.published = false;
+      return publicEvent(await repository.updateEvent(event));
+    },
+
+    async getEvent(eventId) {
+      const event = await repository.getEvent(eventId);
+      if (!event || !event.published) {
+        throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
+      }
+      const tiers = await repository.listTiersForEvent(event.id);
+      return {
+        ...publicEvent(event),
+        tiers: tiers.map((tier) => ({
+          ...tier,
+          seatsLeft: tier.capacity - tier.sold
+        }))
+      };
     },
 
     async search(query = {}) {

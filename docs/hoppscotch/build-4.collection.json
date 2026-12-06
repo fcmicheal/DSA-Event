@@ -18,6 +18,11 @@
               "key": "Content-Type",
               "value": "application/json",
               "active": true
+            },
+            {
+              "key": "x-user-id",
+              "value": "<<organizerId>>",
+              "active": true
             }
           ],
           "preRequestScript": "",
@@ -27,7 +32,7 @@
           },
           "body": {
             "contentType": "application/json",
-            "body": "{\n  \"title\": \"Lagos Tech Meetup\",\n  \"city\": \"Lagos\",\n  \"venue\": \"Civic Hall\",\n  \"date\": \"2026-12-05\"\n}"
+            "body": "{\n  \"title\": \"Lagos Tech Meetup\",\n  \"city\": \"Lagos\",\n  \"venue\": \"Civic Hall\",\n  \"startsAt\": \"2026-12-05T17:00:00Z\"\n}"
           },
           "requestVariables": []
         },
@@ -41,6 +46,11 @@
             {
               "key": "Content-Type",
               "value": "application/json",
+              "active": true
+            },
+            {
+              "key": "x-user-id",
+              "value": "<<organizerId>>",
               "active": true
             }
           ],
@@ -61,7 +71,13 @@
           "method": "POST",
           "endpoint": "<<baseUrl>>/api/events/<<eventId>>/publish",
           "params": [],
-          "headers": [],
+          "headers": [
+            {
+              "key": "x-user-id",
+              "value": "<<organizerId>>",
+              "active": true
+            }
+          ],
           "preRequestScript": "",
           "testScript": "",
           "auth": {
@@ -90,6 +106,24 @@
               "active": true
             }
           ],
+          "headers": [],
+          "preRequestScript": "",
+          "testScript": "",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": ""
+          },
+          "requestVariables": []
+        },
+        {
+          "v": "1",
+          "name": "Get event details",
+          "method": "GET",
+          "endpoint": "<<baseUrl>>/api/events/<<eventId>>",
+          "params": [],
           "headers": [],
           "preRequestScript": "",
           "testScript": "",
@@ -135,6 +169,30 @@
           "body": {
             "contentType": "application/json",
             "body": "{\n  \"tierId\": \"<<tierId>>\",\n  \"quantity\": 1\n}"
+          },
+          "requestVariables": []
+        },
+        {
+          "v": "1",
+          "name": "Get booking",
+          "method": "GET",
+          "endpoint": "<<baseUrl>>/api/bookings/<<paymentBookingReference>>",
+          "params": [],
+          "headers": [
+            {
+              "key": "x-user-id",
+              "value": "<<userId>>",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": ""
           },
           "requestVariables": []
         },
@@ -213,6 +271,37 @@
             {
               "key": "x-user-id",
               "value": "<<userId>>",
+              "active": true
+            }
+          ],
+          "preRequestScript": "",
+          "testScript": "",
+          "auth": {
+            "authType": "inherit"
+          },
+          "body": {
+            "contentType": "application/json",
+            "body": ""
+          },
+          "requestVariables": []
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "name": "04 - Unpublish event",
+      "folders": [],
+      "requests": [
+        {
+          "v": "1",
+          "name": "Unpublish event",
+          "method": "POST",
+          "endpoint": "<<baseUrl>>/api/events/<<eventId>>/unpublish",
+          "params": [],
+          "headers": [
+            {
+              "key": "x-user-id",
+              "value": "<<organizerId>>",
               "active": true
             }
           ],

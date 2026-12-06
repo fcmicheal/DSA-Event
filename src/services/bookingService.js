@@ -11,7 +11,7 @@ import { SUCCESS_TOKEN } from '../lib/mockPaymentGateway.js';
 
 function toPublicBooking(booking) {
   const { id, userId, chargeId, ...visible } = booking;
-  return visible;
+  return { ...visible, amountCents: booking.totalCents };
 }
 
 function requireUserId(userId) {
@@ -62,8 +62,12 @@ export function createBookingService(
       throw new DomainError('INVALID_STATE', 'This event is not open for booking.');
     }
 
-    if (seatsLeft(tier) < quantity) {
-      throw new DomainError('SOLD_OUT', 'There are not enough tickets remaining.');
+    const available = seatsLeft(tier);
+    if (available < quantity) {
+      throw new DomainError(
+        'SOLD_OUT',
+        `Only ${available} ticket(s) left in ${tier.name}`
+      );
     }
 
     const amountCents = tier.priceCents * quantity;

@@ -8,6 +8,7 @@ test('router matches method and path parameters', () => {
 
   assert.deepEqual(router.match('GET', '/events/event%201/tiers/tier-2'), {
     handler,
+    statusCode: 200,
     params: { eventId: 'event 1', tierId: 'tier-2' }
   });
   assert.equal(router.match('POST', '/events/event%201/tiers/tier-2'), null);

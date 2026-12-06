@@ -5,9 +5,12 @@ export class Router {
     return this.#routes.map(({ method, path }) => ({ method, path }));
   }
 
-  add(method, path, handler) {
+  add(method, path, handler, { statusCode = 200 } = {}) {
     if (typeof method !== 'string' || typeof path !== 'string' || typeof handler !== 'function') {
       throw new TypeError('A route requires a method, path, and handler.');
+    }
+    if (!Number.isInteger(statusCode) || statusCode < 100 || statusCode > 599) {
+      throw new RangeError('A route status code must be an HTTP status code.');
     }
 
     const segments = path.split('/').filter(Boolean);
@@ -15,6 +18,7 @@ export class Router {
       method: method.toUpperCase(),
       path,
       segments,
+      statusCode,
       handler
     });
     return this;
@@ -47,7 +51,7 @@ export class Router {
         }
       }
 
-      if (matches) return { handler: route.handler, params };
+      if (matches) return { handler: route.handler, params, statusCode: route.statusCode };
     }
 
     return null;

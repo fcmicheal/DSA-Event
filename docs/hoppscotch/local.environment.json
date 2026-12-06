@@ -13,6 +13,11 @@
       "secret": false
     },
     {
+      "key": "organizerId",
+      "value": "org-1",
+      "secret": false
+    },
+    {
       "key": "eventId",
       "value": "",
       "secret": false

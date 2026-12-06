@@ -15,6 +15,7 @@ const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.m
 const MAX_JSON_BODY_BYTES = 1_048_576;
 const DOMAIN_ERROR_STATUS_CODES = new Map([
   ['VALIDATION', 400],
+  ['UNAUTHENTICATED', 401],
   ['NOT_FOUND', 404],
   ['FORBIDDEN', 403],
   ['PAYMENT_DECLINED', 402],
@@ -88,7 +89,7 @@ async function readJsonBody(request) {
   } catch {
     const error = new Error('Request body must contain valid JSON.');
     error.statusCode = 400;
-    error.code = 'BAD_REQUEST';
+    error.code = 'INVALID_JSON';
     throw error;
   }
 }
@@ -174,7 +175,7 @@ export function createApp({
           params: route.params,
           body
         });
-        if (!response.writableEnded) sendJson(response, 200, result ?? null);
+        if (!response.writableEnded) sendJson(response, route.statusCode, result ?? null);
         return;
       }
 

@@ -72,6 +72,11 @@ const openapi = {
         ],
         "summary": "Create an event",
         "operationId": "createEvent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -83,7 +88,7 @@ const openapi = {
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Created event",
             "content": {
               "application/json": {
@@ -95,6 +100,9 @@ const openapi = {
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
           },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
@@ -139,16 +147,45 @@ const openapi = {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/EventSummary"
+                  "$ref": "#/components/schemas/EventList"
                   }
-                }
               }
             }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/events/{id}": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Get a published event",
+        "operationId": "getEvent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event details and ticket tiers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
@@ -166,6 +203,9 @@ const openapi = {
         "parameters": [
           {
             "$ref": "#/components/parameters/EventId"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
           }
         ],
         "requestBody": {
@@ -179,7 +219,7 @@ const openapi = {
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Created ticket tier",
             "content": {
               "application/json": {
@@ -191,6 +231,12 @@ const openapi = {
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -214,6 +260,9 @@ const openapi = {
         "parameters": [
           {
             "$ref": "#/components/parameters/EventId"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
           }
         ],
         "responses": {
@@ -227,6 +276,12 @@ const openapi = {
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -235,6 +290,53 @@ const openapi = {
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/unpublish": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Unpublish an event",
+        "operationId": "unpublishEvent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unpublished event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
@@ -268,7 +370,7 @@ const openapi = {
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Pending booking",
             "content": {
               "application/json": {
@@ -281,6 +383,9 @@ const openapi = {
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -289,6 +394,47 @@ const openapi = {
           },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/bookings/{reference}": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Get a booking",
+        "operationId": "getBooking",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BookingReference"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking owned by the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
@@ -334,6 +480,9 @@ const openapi = {
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
           },
           "402": {
             "$ref": "#/components/responses/PaymentDeclined"
@@ -385,6 +534,9 @@ const openapi = {
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
@@ -428,7 +580,7 @@ const openapi = {
         "name": "x-user-id",
         "in": "header",
         "required": true,
-        "description": "The attendee making or owning the booking.",
+        "description": "The organizer or attendee making this request.",
         "schema": {
           "type": "string",
           "minLength": 1
@@ -514,7 +666,7 @@ const openapi = {
           "title",
           "city",
           "venue",
-          "date"
+          "startsAt"
         ],
         "properties": {
           "title": {
@@ -529,9 +681,13 @@ const openapi = {
             "type": "string",
             "minLength": 1
           },
+          "startsAt": {
+            "type": "string",
+            "example": "2026-12-05T17:00:00Z"
+          },
           "date": {
             "type": "string",
-            "example": "2026-12-05"
+            "description": "Legacy alias for startsAt."
           }
         }
       },
@@ -543,7 +699,9 @@ const openapi = {
           "city",
           "venue",
           "date",
-          "published"
+          "startsAt",
+          "published",
+          "status"
         ],
         "properties": {
           "id": {
@@ -562,8 +720,19 @@ const openapi = {
             "type": "string",
             "example": "2026-12-05"
           },
+          "startsAt": {
+            "type": "string",
+            "example": "2026-12-05T17:00:00Z"
+          },
           "published": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
           }
         }
       },
@@ -595,7 +764,6 @@ const openapi = {
         "type": "object",
         "required": [
           "id",
-          "eventId",
           "name",
           "priceCents",
           "capacity",
@@ -706,6 +874,69 @@ const openapi = {
           }
         }
       },
+      "EventList": {
+        "type": "object",
+        "required": [
+          "events"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            }
+          }
+        }
+      },
+      "EventDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "city",
+          "venue",
+          "startsAt",
+          "published",
+          "status",
+          "tiers"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tier"
+            }
+          }
+        }
+      },
       "CreateBookingRequest": {
         "type": "object",
         "required": [
@@ -745,6 +976,7 @@ const openapi = {
           "tierId",
           "quantity",
           "totalCents",
+          "amountCents",
           "status",
           "createdAt"
         ],
@@ -764,6 +996,10 @@ const openapi = {
             "maximum": 10
           },
           "totalCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "amountCents": {
             "type": "integer",
             "minimum": 0
           },
@@ -817,7 +1053,17 @@ const openapi = {
     },
     "responses": {
       "BadRequest": {
-        "description": "Malformed JSON or invalid request data (BAD_REQUEST or VALIDATION).",
+        "description": "Malformed JSON or invalid request data (INVALID_JSON or VALIDATION).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "The x-user-id header is missing or empty (UNAUTHENTICATED).",
         "content": {
           "application/json": {
             "schema": {
@@ -837,7 +1083,7 @@ const openapi = {
         }
       },
       "Forbidden": {
-        "description": "The caller does not own the booking (FORBIDDEN).",
+        "description": "The caller does not own the event or booking (FORBIDDEN).",
         "content": {
           "application/json": {
             "schema": {

@@ -59,7 +59,7 @@ test('unknown API paths and malformed JSON use the standard error shape', async 
     });
     assert.equal(malformed.statusCode, 400);
     assert.deepEqual(JSON.parse(malformed.body), {
-      error: { code: 'BAD_REQUEST', message: 'Request body must contain valid JSON.' }
+      error: { code: 'INVALID_JSON', message: 'Request body must contain valid JSON.' }
     });
   });
 });

@@ -1,11 +1,11 @@
 import { pathToFileURL } from 'node:url';
 import { createApp } from './http/app.js';
 import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
-import { createMemoryRepository } from './repositories/memory.js';
+import { createSqliteRepository } from './repositories/sqlite.js';
 import { port as configuredPort } from './config.js';
 
 export function createTicketingServer({
-  repository = createMemoryRepository(),
+  repository = createSqliteRepository(),
   paymentGateway = createMockPaymentGateway()
 } = {}) {
   return createApp({ repository, paymentGateway });

@@ -26,6 +26,12 @@ export function createMemoryRepository() {
     async getTier(id) {
       return tiers.get(id) ?? null;
     },
+    async reserveTierSeats(id, quantity) {
+      const tier = tiers.get(id);
+      if (!tier || tier.sold + quantity > tier.capacity) return false;
+      tier.sold += quantity;
+      return true;
+    },
     async updateTier(tier) {
       tiers.set(tier.id, tier);
       return tier;

@@ -1,6 +1,6 @@
 {
   "v": "3",
-  "name": "DSA Event Ticketing - Build 4",
+  "name": "DSA Event Ticketing - Build 7",
   "folders": [
     {
       "v": "1",
@@ -20,8 +20,8 @@
               "active": true
             },
             {
-              "key": "x-user-id",
-              "value": "<<organizerId>>",
+              "key": "Authorization",
+              "value": "Bearer <<organizerToken>>",
               "active": true
             }
           ],
@@ -49,8 +49,8 @@
               "active": true
             },
             {
-              "key": "x-user-id",
-              "value": "<<organizerId>>",
+              "key": "Authorization",
+              "value": "Bearer <<organizerToken>>",
               "active": true
             }
           ],
@@ -73,8 +73,8 @@
           "params": [],
           "headers": [
             {
-              "key": "x-user-id",
-              "value": "<<organizerId>>",
+              "key": "Authorization",
+              "value": "Bearer <<organizerToken>>",
               "active": true
             }
           ],
@@ -156,8 +156,8 @@
               "active": true
             },
             {
-              "key": "x-user-id",
-              "value": "<<userId>>",
+              "key": "Authorization",
+              "value": "Bearer <<userToken>>",
               "active": true
             }
           ],
@@ -180,8 +180,8 @@
           "params": [],
           "headers": [
             {
-              "key": "x-user-id",
-              "value": "<<userId>>",
+              "key": "Authorization",
+              "value": "Bearer <<userToken>>",
               "active": true
             }
           ],
@@ -209,8 +209,8 @@
               "active": true
             },
             {
-              "key": "x-user-id",
-              "value": "<<userId>>",
+              "key": "Authorization",
+              "value": "Bearer <<userToken>>",
               "active": true
             }
           ],
@@ -245,8 +245,8 @@
               "active": true
             },
             {
-              "key": "x-user-id",
-              "value": "<<userId>>",
+              "key": "Authorization",
+              "value": "Bearer <<userToken>>",
               "active": true
             }
           ],
@@ -269,8 +269,8 @@
           "params": [],
           "headers": [
             {
-              "key": "x-user-id",
-              "value": "<<userId>>",
+              "key": "Authorization",
+              "value": "Bearer <<userToken>>",
               "active": true
             }
           ],
@@ -300,8 +300,8 @@
           "params": [],
           "headers": [
             {
-              "key": "x-user-id",
-              "value": "<<organizerId>>",
+              "key": "Authorization",
+              "value": "Bearer <<organizerToken>>",
               "active": true
             }
           ],

@@ -52,3 +52,11 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What was wrong (or "nothing"):** Nothing found in the browser walkthrough; search and city filtering, sold-out handling, countdown, declined-card retry and successful payment worked. Added automated mock API tests as a regression check.
 - **Rules I was unsure about:** The prompt does not set a seat-hold duration, so I chose ten minutes for this mock checkout; the real API's expiry behavior remains for Build 8.
 
+## Build 7
+
+### Prompt 1: Build 7 prompt (docs/build-7.md)
+- **What I asked:** Add scrypt password hashing, expiring HS256 bearer tokens, signup/login/current-user routes, server-side role and ownership guards, a fetch-based frontend with login/tickets/organizer pages, and authentication/privacy tests.
+- **What came back:** Persistent user roles and password hashes, bearer-token auth, private booking routes, an organizer event workflow, attendee ticket listing, updated API docs, and tests for credentials, bad/expired tokens, roles, booking privacy, and SQLite migration.
+- **What was wrong (or "nothing"):** The first full run still expected `FORBIDDEN` for cross-attendee booking access and the OpenAPI entry initially nested the booking-list operation incorrectly; updated privacy expectations to `NOT_FOUND`, corrected the spec, and reran all tests successfully.
+- **Rules I was unsure about:** The signup role is optional and defaults to `attendee` per S01; explicit roles are limited to the requested three. The older Build 7 criterion said `FORBIDDEN` for another attendee's booking, but the explicit prompt says `NOT_FOUND`, so the implementation follows `NOT_FOUND`.
+

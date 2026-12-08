@@ -1,50 +1,72 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createBooking, getEvent, listEvents, pay } from '../public/js/api.js';
-import { events } from '../public/js/mockData.js';
-import { formatPrice } from '../public/js/ui.js';
+import {
+  createBooking,
+  getCurrentUser,
+  listEvents,
+  login
+} from '../public/js/api.js';
+import { getToken } from '../public/js/session.js';
 
-test('mock event search filters by text, city and maximum price, then sorts without mutation', async () => {
-  const originalOrder = events.map((event) => event.id);
-  const { events: results } = await listEvents({
-    q: 'jAzZ',
-    city: 'ABUJA',
-    maxPriceCents: 200000,
-    sort: 'price'
-  });
+test('browser API fetches the server, stores login tokens, and sends bearer authorization', async () => {
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  const storage = new Map();
+  const calls = [];
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key)
+    },
+    sessionStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key)
+    }
+  };
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options });
+    const body = url === '/api/auth/login'
+      ? { user: { id: 'attendee-1', role: 'attendee' }, token: 'signed-token' }
+      : { events: [] };
+    return { ok: true, status: 200, json: async () => body };
+  };
 
-  assert.deepEqual(results.map((event) => event.title), ['Abuja After Hours: Jazz Night']);
-  assert.deepEqual(events.map((event) => event.id), originalOrder);
-  assert.equal(formatPrice(250000), '₦2,500');
+  try {
+    const session = await login({ email: 'person@example.test', password: 'secret123' });
+    assert.equal(session.user.role, 'attendee');
+    assert.equal(getToken(), 'signed-token');
+    await getCurrentUser();
+    assert.match(calls[1].url, /^\/api\/auth\/me$/);
+    assert.equal(calls[1].options.headers.authorization, 'Bearer signed-token');
+    assert.equal(calls[0].options.body, JSON.stringify({
+      email: 'person@example.test',
+      password: 'secret123'
+    }));
+
+    await listEvents({ city: 'Lagos', sort: 'date' });
+    assert.match(calls[2].url, /city=Lagos/);
+    assert.equal(calls[2].options.headers.authorization, 'Bearer signed-token');
+  } finally {
+    globalThis.window = previousWindow;
+    globalThis.fetch = previousFetch;
+  }
 });
 
-test('booking enforces quantity and availability, and a declined payment can be retried', async () => {
-  const event = events.find((item) => item.id === 'lagos-ideas-forum');
-  const tier = event.tiers.find((item) => item.id === 'ideas-general');
-  const initialSeatsLeft = tier.seatsLeft;
-
-  await assert.rejects(
-    createBooking({ tierId: tier.id, quantity: 11 }),
-    (error) => error.error.code === 'VALIDATION'
-  );
-  await assert.rejects(
-    createBooking({ tierId: 'ideas-front-row', quantity: 1 }),
-    (error) => error.error.code === 'SOLD_OUT'
-  );
-
-  const booking = await createBooking({ tierId: tier.id, quantity: 2 });
-  assert.equal(booking.status, 'pending');
-  assert.equal(booking.amountCents, tier.priceCents * 2);
-  assert.equal((await getEvent(event.id)).tiers.find((item) => item.id === tier.id).seatsLeft,
-    initialSeatsLeft - 2);
-
-  await assert.rejects(
-    pay(booking.reference, { paymentToken: 'tok_declined' }),
-    (error) => error.error.code === 'PAYMENT_DECLINED'
-  );
-  assert.equal(booking.status, 'pending');
-  assert.equal((await pay(booking.reference, { paymentToken: 'tok_success' })).status, 'paid');
-
-  tier.sold -= 2;
-  tier.seatsLeft += 2;
+test('browser API reports server errors instead of returning success-shaped fallbacks', async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({ error: { code: 'UNAUTHENTICATED', message: 'Token expired.' } })
+  });
+  try {
+    await assert.rejects(
+      createBooking({ tierId: 'tier-1', quantity: 1 }),
+      (error) => error.code === 'UNAUTHENTICATED' && error.message === 'Token expired.'
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });

@@ -6,18 +6,22 @@ import { DomainError } from '../domain/errors.js';
 import { createMemoryRepository } from '../repositories/memory.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
+import { createAuthService } from '../services/authService.js';
 import { mockPaymentGateway } from '../lib/mockPaymentGateway.js';
 import openapi from './openapi.js';
 import { Router } from './router.js';
 import { registerApiRoutes } from './routes.js';
+import { registerAuthRoutes } from '../routes/auth.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
 const MAX_JSON_BODY_BYTES = 1_048_576;
 const DOMAIN_ERROR_STATUS_CODES = new Map([
   ['VALIDATION', 400],
+  ['INVALID_CREDENTIALS', 401],
   ['UNAUTHENTICATED', 401],
   ['NOT_FOUND', 404],
   ['FORBIDDEN', 403],
+  ['EMAIL_TAKEN', 409],
   ['PAYMENT_DECLINED', 402],
   ['CONFLICT', 409],
   ['INVALID_STATE', 409],
@@ -158,7 +162,12 @@ export function createApp({
 } = {}) {
   registerApiRoutes(router, {
     eventService: createEventService(repository),
-    bookingService: createBookingService(repository, paymentGateway)
+    bookingService: createBookingService(repository, paymentGateway),
+    repository
+  });
+  registerAuthRoutes(router, {
+    authService: createAuthService(repository),
+    repository
   });
   router.add('GET', '/openapi.json', () => openapi);
   router.add('GET', '/health', () => ({ status: 'ok' }));

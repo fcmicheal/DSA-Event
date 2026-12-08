@@ -177,3 +177,19 @@ npm run oversell   # 50 people try to book the last seat at the same moment
 `npm run oversell` runs the race twice. The Build 4 way (read the tier, check in JavaScript, then save) lets all 50 bookings through. The Build 5 way takes the seats with one atomic statement, `UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity`, and only the request that changed a row gets the seat: 1 succeeds, 49 get `SOLD_OUT`. `test/oversell.test.js` proves it, and fails if the fix is removed.
 
 The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use another file). Delete the `data/` folder to start again. The schema, with its PRIMARY KEY, FOREIGN KEY, UNIQUE and CHECK constraints, is in `src/db/schema.sql`.
+
+## Build 7: login and roles
+
+Build 7 uses signed bearer tokens. Set `JWT_SECRET` before starting the server;
+keep the secret private and never commit it:
+
+```powershell
+$env:JWT_SECRET = (& node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")
+npm start
+```
+
+Sign up and log in at `/login.html`. Attendees can view their bookings at
+`/tickets.html`; organizers can create events, add ticket tiers, and publish
+them at `/organizer.html`. The API uses `Authorization: Bearer <token>` on
+protected requests. See [docs/api-examples.md](docs/api-examples.md) for
+requests and token usage.

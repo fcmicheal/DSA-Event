@@ -34,7 +34,7 @@ export function createBookingService(
     const booking = await repository.getBookingByReference(code);
     if (!booking) throw new DomainError('NOT_FOUND', `Booking "${code}" was not found.`);
     if (booking.userId !== actorId) {
-      throw new DomainError('FORBIDDEN', 'Only the person who made this booking can do that.');
+      throw new DomainError('NOT_FOUND', `Booking "${code}" was not found.`);
     }
     return booking;
   }
@@ -87,6 +87,12 @@ export function createBookingService(
 
   async function getBooking(actorId, reference) {
     return toPublicBooking(await getOwnBooking(requireUserId(actorId), reference));
+  }
+
+  async function listBookings(actorId) {
+    const userId = requireUserId(actorId);
+    const bookings = await repository.listBookingsByUserId(userId);
+    return { bookings: bookings.map(toPublicBooking) };
   }
 
   async function pay(actorId, reference, input) {
@@ -142,6 +148,7 @@ export function createBookingService(
   return {
     book,
     getBooking,
+    listBookings,
     pay,
     cancel,
     bookTickets: (userId, tierId, quantity) => book(userId, { tierId, quantity }),

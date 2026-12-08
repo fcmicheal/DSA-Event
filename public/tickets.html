@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="View and manage your ticket bookings.">
+    <title>My tickets · Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/tickets.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Gather<span>.</span></a>
+      <nav aria-label="Main navigation">
+        <a href="/">Discover events</a>
+        <a href="/organizer.html">Organizer</a>
+        <a href="/login.html">Log in</a>
+      </nav>
+    </header>
+    <main class="account-page">
+      <p class="eyebrow">Your plans</p>
+      <h1>My tickets</h1>
+      <p id="tickets-status" class="loading-message" role="status">Loading your tickets…</p>
+      <div id="ticket-list" class="booking-list" aria-live="polite"></div>
+    </main>
+    <footer class="site-footer">
+      <a class="brand" href="/">Gather<span>.</span></a>
+      <p>Find your people. Make a memory.</p>
+    </footer>
+  </body>
+</html>

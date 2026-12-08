@@ -6,6 +6,7 @@ import { createApp } from '../src/http/app.js';
 import openapi from '../src/http/openapi.js';
 import { Router } from '../src/http/router.js';
 import { createTicketingServer } from '../src/server.js';
+import { createMemoryRepository } from '../src/repositories/memory.js';
 
 function documentedRoutes(spec) {
   return Object.entries(spec.paths).flatMap(([path, pathItem]) =>
@@ -56,7 +57,7 @@ test('Hoppscotch files provide ordered requests and ids for the next steps', asy
   const environmentVariables = new Set(environment.variables.map(({ key }) => key));
   const organizerHeader = requests.some((request) =>
     request.headers.some(({ key, value }) =>
-      key.toLowerCase() === 'x-user-id' && value === '<<organizerId>>'
+      key.toLowerCase() === 'authorization' && value === 'Bearer <<organizerToken>>'
     )
   );
 
@@ -76,12 +77,13 @@ test('Hoppscotch files provide ordered requests and ids for the next steps', asy
     assert.ok(scripts.includes(`pw.env.set("${id}"`), `a request should save ${id}`);
     assert.ok(requestInputs.includes(`<<${id}>>`), `a later request should use ${id}`);
   }
-  assert.ok(environmentVariables.has('organizerId'));
+  assert.ok(environmentVariables.has('organizerToken'));
+  assert.ok(environmentVariables.has('userToken'));
   assert.ok(organizerHeader);
 });
 
 test('OpenAPI JSON, exported documents, and interactive docs are served', async (context) => {
-  const server = createTicketingServer();
+  const server = createTicketingServer({ repository: createMemoryRepository() });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   context.after(() => new Promise((resolve, reject) => {
     server.close((error) => error ? reject(error) : resolve());

@@ -44,3 +44,19 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server process (or a script writing to the same database) never sees it, and a forgotten unlock after an error blocks every later booking.
 - **What was wrong (or "nothing"):** If saving the booking failed after the seat was taken, the seat stayed taken forever; added a `releaseSeats` in a `catch`. I checked that the test fails without the fix by putting the Build 4 lines back: all 4 oversell tests failed, then passed again with the fix. Known gap for Build 8: two cancel requests at the same moment could both pass the status check (refunds must release seats exactly once).
 
+## Build 6
+
+### Prompt 1: Build 6 prompt (docs/build-6.md)
+- **What I asked:** Add browser event browsing, filtering, event details, ticket booking and mock payment in plain HTML, CSS and JavaScript modules using a mock API facade.
+- **What came back:** The event pages, accessible DOM helper, mock data/API, responsive styles, a ten-minute seat countdown and focused tests for search, booking, and payment retry.
+- **What was wrong (or "nothing"):** Nothing found in the browser walkthrough; search and city filtering, sold-out handling, countdown, declined-card retry and successful payment worked. Added automated mock API tests as a regression check.
+- **Rules I was unsure about:** The prompt does not set a seat-hold duration, so I chose ten minutes for this mock checkout; the real API's expiry behavior remains for Build 8.
+
+## Build 7
+
+### Prompt 1: Build 7 prompt (docs/build-7.md)
+- **What I asked:** Add scrypt password hashing, expiring HS256 bearer tokens, signup/login/current-user routes, server-side role and ownership guards, a fetch-based frontend with login/tickets/organizer pages, and authentication/privacy tests.
+- **What came back:** Persistent user roles and password hashes, bearer-token auth, private booking routes, an organizer event workflow, attendee ticket listing, updated API docs, and tests for credentials, bad/expired tokens, roles, booking privacy, and SQLite migration.
+- **What was wrong (or "nothing"):** The first full run still expected `FORBIDDEN` for cross-attendee booking access and the OpenAPI entry initially nested the booking-list operation incorrectly; updated privacy expectations to `NOT_FOUND`, corrected the spec, and reran all tests successfully.
+- **Rules I was unsure about:** The signup role is optional and defaults to `attendee` per S01; explicit roles are limited to the requested three. The older Build 7 criterion said `FORBIDDEN` for another attendee's booking, but the explicit prompt says `NOT_FOUND`, so the implementation follows `NOT_FOUND`.
+

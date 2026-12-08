@@ -85,7 +85,7 @@ Build a working REST API that keeps its data in memory.
    - POST /api/bookings (book tickets from a tier)
    - POST /api/bookings/:reference/pay (success, or PAYMENT_DECLINED)
    - POST /api/bookings/:reference/cancel (unpaid bookings only for now)
-   Until Build 7, the caller identifies themselves with an x-user-id header.
+   Build 7 replaces the earlier identity header with an authenticated bearer token.
 
 5. docs/api-examples.md: one curl example for every call, in the order
    create, publish, book, pay.

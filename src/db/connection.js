@@ -19,5 +19,16 @@ export function openDatabase(databasePath = getDatabasePath()) {
   const database = new DatabaseSync(resolvedPath);
   database.exec('PRAGMA foreign_keys = ON');
   database.exec(readFileSync(SCHEMA_PATH, 'utf8'));
+  const userColumns = new Set(
+    database.prepare('PRAGMA table_info(users)').all().map(({ name }) => name)
+  );
+  if (!userColumns.has('password_hash')) {
+    database.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
+  }
+  if (!userColumns.has('role')) {
+    database.exec(
+      "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'attendee' CHECK (role IN ('attendee', 'organizer', 'staff'))"
+    );
+  }
   return database;
 }

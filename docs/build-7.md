@@ -37,7 +37,7 @@ S02 to S04 get organizer screens, with the criteria from Build 2.
 
 - **Given** attendee A has a booking
   **When** attendee B asks for it
-  **Then** the request is rejected with `FORBIDDEN`.
+  **Then** the request is rejected with `NOT_FOUND` so the booking's existence is not disclosed.
 - **Given** an attendee
   **When** they ask for the list of bookings
   **Then** only their own bookings are returned.
@@ -85,8 +85,8 @@ src/ and public/ before you write anything.
    unknown email give the same INVALID_CREDENTIALS error. A repeated email
    gives EMAIL_TAKEN.
 
-4. src/http/guards.js: requireUser and requireRole. Replace the x-user-id
-   header everywhere with the bearer token. Ownership checks:
+4. src/http/guards.js: requireUser and requireRole. Replace the old identity
+   header everywhere with a bearer token. Ownership checks:
    - an attendee can only read or cancel their own bookings (another person's
      booking gives NOT_FOUND)
    - an organizer can only change their own events (otherwise FORBIDDEN)

@@ -44,10 +44,37 @@ function toBooking(row) {
   };
 }
 
+function toUser(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    passwordHash: row.password_hash,
+    role: row.role
+  };
+}
+
 export function createSqliteRepository({ databasePath, database } = {}) {
   const db = database ?? openDatabase(databasePath);
 
   return {
+    async createUser(user) {
+      db.prepare(
+        'INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)'
+      ).run(user.id, user.name, user.email, user.passwordHash, user.role);
+      return user;
+    },
+    async getUserByEmail(email) {
+      return toUser(db.prepare(
+        'SELECT id, name, email, password_hash, role FROM users WHERE email = ?'
+      ).get(email));
+    },
+    async getUserById(id) {
+      return toUser(db.prepare(
+        'SELECT id, name, email, password_hash, role FROM users WHERE id = ?'
+      ).get(id));
+    },
     async createEvent(event) {
       db.prepare(
         'INSERT OR IGNORE INTO users (id, name, email) VALUES (?, ?, ?)'
@@ -148,6 +175,12 @@ export function createSqliteRepository({ databasePath, database } = {}) {
         'SELECT id, reference, user_id, event_id, tier_id, quantity, total_cents, status, created_at, paid_at, cancelled_at, charge_id FROM bookings WHERE reference = ?'
       ).get(reference);
       return toBooking(row);
+    },
+    async listBookingsByUserId(userId) {
+      const rows = db.prepare(
+        'SELECT id, reference, user_id, event_id, tier_id, quantity, total_cents, status, created_at, paid_at, cancelled_at, charge_id FROM bookings WHERE user_id = ? ORDER BY created_at DESC'
+      ).all(userId);
+      return rows.map(toBooking);
     },
     async updateBooking(booking) {
       db.prepare(

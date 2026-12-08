@@ -1,7 +1,6 @@
 import { DomainError } from '../domain/errors.js';
 import { assertTransition } from '../domain/bookingStateMachine.js';
 import { newId, newReference } from '../domain/ids.js';
-import { seatsLeft } from '../domain/inventory.js';
 import {
   requireQuantity,
   requireRecord,
@@ -62,20 +61,15 @@ export function createBookingService(
       throw new DomainError('INVALID_STATE', 'This event is not open for booking.');
     }
 
-    const available = seatsLeft(tier);
-    if (available < quantity) {
-      throw new DomainError(
-        'SOLD_OUT',
-        `Only ${available} ticket(s) left in ${tier.name}`
-      );
-    }
-
     const amountCents = tier.priceCents * quantity;
     if (!Number.isSafeInteger(amountCents)) {
       throw new DomainError('VALIDATION', 'Booking total exceeds the supported whole-cent range.');
     }
 
-    await repository.updateTier({ ...tier, sold: tier.sold + quantity });
+    const reserved = await repository.reserveTierSeats(tier.id, quantity);
+    if (!reserved) {
+      throw new DomainError('SOLD_OUT', `Not enough tickets left in ${tier.name}.`);
+    }
 
     const booking = {
       id: newId(),

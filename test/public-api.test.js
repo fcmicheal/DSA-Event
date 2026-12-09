@@ -4,7 +4,8 @@ import {
   createBooking,
   getCurrentUser,
   listEvents,
-  login
+  login,
+  signup
 } from '../public/js/api.js';
 import { getToken } from '../public/js/session.js';
 
@@ -48,6 +49,41 @@ test('browser API fetches the server, stores login tokens, and sends bearer auth
     await listEvents({ city: 'Lagos', sort: 'date' });
     assert.match(calls[2].url, /city=Lagos/);
     assert.equal(calls[2].options.headers.authorization, 'Bearer signed-token');
+  } finally {
+    globalThis.window = previousWindow;
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('browser API does not store a session token after signup', async () => {
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  const storage = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key)
+    },
+    sessionStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key)
+    }
+  };
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 201,
+    json: async () => ({
+      user: { id: 'attendee-1', role: 'attendee' },
+      token: 'signup-token'
+    })
+  });
+
+  try {
+    const result = await signup({ email: 'person@example.test', password: 'secret123' });
+    assert.equal(result.token, 'signup-token');
+    assert.equal(getToken(), null);
   } finally {
     globalThis.window = previousWindow;
     globalThis.fetch = previousFetch;

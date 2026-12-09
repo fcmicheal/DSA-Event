@@ -1,9 +1,15 @@
 import { login, signup } from '../api.js';
+import { clearSession } from '../session.js';
 
 const forms = [
   { form: document.querySelector('#login-form'), submit: login },
   { form: document.querySelector('#signup-form'), submit: signup }
-];
+].filter(({ form }) => form);
+const successLoginButton = document.querySelector('#signup-success-login');
+
+successLoginButton?.addEventListener('click', () => {
+  window.location.assign('/login.html');
+});
 
 function destination(role) {
   return role === 'organizer' ? '/organizer.html' : '/tickets.html';
@@ -21,7 +27,13 @@ for (const { form, submit } of forms) {
     button.textContent = 'Please wait…';
     try {
       const session = await submit(body);
-      window.location.assign(destination(session.user.role));
+      if (submit === signup) {
+        clearSession();
+        form.hidden = true;
+        document.querySelector('#signup-success').hidden = false;
+      } else {
+        window.location.assign(destination(session.user.role));
+      }
     } catch (error) {
       message.textContent = error.message || 'Unable to complete your request.';
     } finally {

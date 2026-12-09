@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Create a Gather account.">
+    <title>Sign up · Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/login.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Gather<span>.</span></a>
+      <nav aria-label="Main navigation">
+        <a href="/">Discover events</a>
+      </nav>
+    </header>
+    <main class="account-page">
+      <p class="eyebrow">Welcome to Gather</p>
+      <h1>Create account</h1>
+      <form id="signup-form" class="form-panel stack-form">
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label>Account role
+          <select name="role">
+            <option value="attendee">Attendee</option>
+            <option value="organizer">Organizer</option>
+            <option value="staff">Staff</option>
+          </select>
+        </label>
+        <p class="form-error" role="alert" aria-live="polite"></p>
+        <button class="button button-dark" type="submit">Sign up</button>
+        <p><a href="/login.html">Login</a></p>
+      </form>
+      <section id="signup-success" class="form-panel" role="status" hidden>
+        <p>Account successfully created</p>
+        <button id="signup-success-login" class="button button-dark" type="button">Login</button>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <a class="brand" href="/">Gather<span>.</span></a>
+      <p>Find your people. Make a memory.</p>
+    </footer>
+  </body>
+</html>

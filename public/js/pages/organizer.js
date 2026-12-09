@@ -7,7 +7,13 @@ const eventForm = document.querySelector('#event-form');
 const tierForm = document.querySelector('#tier-form');
 const selectedEvent = document.querySelector('#selected-event');
 const publishButton = document.querySelector('#publish-button');
+const logoutButton = document.querySelector('#logout-button');
 let eventId = getOrganizerEventId();
+
+logoutButton.addEventListener('click', () => {
+  clearSession();
+  window.location.assign('/login.html');
+});
 
 function eventMessage(error) {
   status.textContent = error.message || 'Unable to access the organizer dashboard.';
@@ -87,6 +93,7 @@ if (!getToken()) {
     if (user.role !== 'organizer') {
       throw new Error('This page is available to organizer accounts only.');
     }
+    logoutButton.hidden = false;
     workspace.hidden = false;
     status.textContent = `Signed in as ${user.email}.`;
     if (eventId) {

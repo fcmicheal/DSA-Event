@@ -4,6 +4,12 @@ import { el, formatPrice } from '../ui.js';
 
 const status = document.querySelector('#tickets-status');
 const list = document.querySelector('#ticket-list');
+const logoutButton = document.querySelector('#logout-button');
+
+logoutButton.addEventListener('click', () => {
+  clearSession();
+  window.location.assign('/login.html');
+});
 
 function message(error) {
   status.replaceChildren(
@@ -22,6 +28,7 @@ async function loadBookings() {
     if (user.role !== 'attendee') {
       throw new Error('Only attendee accounts can view tickets.');
     }
+    logoutButton.hidden = false;
     const { bookings } = await listBookings();
     status.textContent = bookings.length ? '' : 'You do not have any bookings yet.';
     for (const booking of bookings) {

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Sign in or create a Gather account.">
+    <meta name="description" content="Sign in to your Gather account.">
     <title>Login · Gather</title>
     <link rel="stylesheet" href="/css/styles.css">
     <script type="module" src="/js/pages/login.js"></script>
@@ -13,36 +13,18 @@
       <a class="brand" href="/">Gather<span>.</span></a>
       <nav aria-label="Main navigation">
         <a href="/">Discover events</a>
-        <a href="/tickets.html">My tickets</a>
       </nav>
     </header>
     <main class="account-page">
       <p class="eyebrow">Welcome to Gather</p>
-      <h1>Log in or create an account</h1>
-      <div class="account-grid">
-        <form id="login-form" class="form-panel stack-form">
-          <h2>Log in</h2>
-          <label>Email <input name="email" type="email" autocomplete="email" required></label>
-          <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-          <p class="form-error" role="alert" aria-live="polite"></p>
-          <button class="button button-dark" type="submit">Log in</button>
-        </form>
-        <form id="signup-form" class="form-panel stack-form">
-          <h2>Create account</h2>
-          <label>Email <input name="email" type="email" autocomplete="email" required></label>
-          <label>Password <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
-          <label>Account role
-            <select name="role">
-              <option value="attendee">Attendee</option>
-              <option value="organizer">Organizer</option>
-              <option value="staff">Staff</option>
-            </select>
-          </label>
-          <p class="form-error" role="alert" aria-live="polite"></p>
-          <button class="button button-dark" type="submit">Sign up</button>
-        </form>
-      </div>
-      <p id="account-status" class="loading-message" role="status"></p>
+      <h1>Log in</h1>
+      <form id="login-form" class="form-panel stack-form">
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <p class="form-error" role="alert" aria-live="polite"></p>
+        <button class="button button-dark" type="submit">Log in</button>
+        <p><a href="/signup.html">Sign up/Create an account</a></p>
+      </form>
     </main>
     <footer class="site-footer">
       <a class="brand" href="/">Gather<span>.</span></a>

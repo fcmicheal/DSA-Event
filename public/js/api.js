@@ -24,9 +24,7 @@ async function request(path, { method = 'GET', body } = {}) {
 }
 
 export async function signup(input) {
-  const session = await request('/api/auth/signup', { method: 'POST', body: input });
-  saveToken(session.token);
-  return session;
+  return request('/api/auth/signup', { method: 'POST', body: input });
 }
 
 export async function login(input) {

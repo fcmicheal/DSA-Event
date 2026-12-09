@@ -60,3 +60,8 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What was wrong (or "nothing"):** The first full run still expected `FORBIDDEN` for cross-attendee booking access and the OpenAPI entry initially nested the booking-list operation incorrectly; updated privacy expectations to `NOT_FOUND`, corrected the spec, and reran all tests successfully.
 - **Rules I was unsure about:** The signup role is optional and defaults to `attendee` per S01; explicit roles are limited to the requested three. The older Build 7 criterion said `FORBIDDEN` for another attendee's booking, but the explicit prompt says `NOT_FOUND`, so the implementation follows `NOT_FOUND`.
 
+### Prompt 2: separate login and sign-up flow
+- **What I asked:** Make Login the initial auth view, provide a separate Sign-Up page, do not log users in after signup, show an account-created confirmation with a Login button, and provide Logout after login.
+- **What came back:** Separate login and signup pages, signup without saving a session token, a confirmation state linking back to Login, and Logout controls on the attendee and organizer views that appear only for a valid session with the matching role.
+- **What was wrong (or "nothing"):** The original page displayed both forms at once and automatically saved the signup token; the Logout control was also visible while logged out. Updated the flow and verified signup, manual login, logout, and all 49 tests.
+

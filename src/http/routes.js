@@ -17,11 +17,34 @@ export function registerApiRoutes(router, { eventService, bookingService, reposi
   );
 
   router.add(
+    'PATCH',
+    '/api/events/:id',
+    async ({ request, params, body }) =>
+      eventService.updateEvent(params.id, body, (await organizer(request)).id)
+  );
+
+  router.add('GET', '/api/events/mine', async ({ request }) =>
+    eventService.listMyEvents((await organizer(request)).id)
+  );
+
+  router.add(
     'POST',
     '/api/events/:id/tiers',
     async ({ request, params, body }) =>
       eventService.addTier(params.id, body, (await organizer(request)).id),
     { statusCode: 201 }
+  );
+
+  router.add(
+    'PATCH',
+    '/api/events/:id/tiers/:tierId',
+    async ({ request, params, body }) =>
+      eventService.updateTier(
+        params.id,
+        params.tierId,
+        body,
+        (await organizer(request)).id
+      )
   );
 
   router.add('POST', '/api/events/:id/publish', async ({ request, params }) =>

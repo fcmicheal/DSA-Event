@@ -1,10 +1,26 @@
-import { listEvents } from '../api.js';
+import { getCurrentUser, listEvents } from '../api.js';
+import { getToken } from '../session.js';
 import { el, formatEventDate, formatPrice } from '../ui.js';
 
 const filterForm = document.querySelector('#filters');
 const eventList = document.querySelector('#event-list');
 const resultsCount = document.querySelector('#results-count');
 const citySelect = document.querySelector('#city');
+
+async function updateAuthDashboardLink() {
+  const link = document.querySelector('#auth-dashboard-link');
+  if (!link || !getToken()) return;
+  try {
+    const user = await getCurrentUser();
+    link.textContent = user.role === 'organizer'
+      ? 'Organizer Dashboard'
+      : 'My Tickets';
+    link.href = user.role === 'organizer' ? '/organizer.html' : '/tickets.html';
+  } catch {
+    link.textContent = 'Log in / Sign up';
+    link.href = '/login.html';
+  }
+}
 
 function populateCities(events) {
   const cities = [...new Set(events.map((event) => event.city))]
@@ -87,3 +103,4 @@ filterForm.addEventListener('submit', (event) => {
 const initial = await listEvents();
 populateCities(initial.events);
 await renderEvents();
+await updateAuthDashboardLink();

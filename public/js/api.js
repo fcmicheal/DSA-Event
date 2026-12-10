@@ -77,9 +77,23 @@ export function createEvent(input) {
   return request('/api/events', { method: 'POST', body: input });
 }
 
+export function updateEvent(eventId, input) {
+  return request(`/api/events/${encodeURIComponent(eventId)}`, {
+    method: 'PATCH',
+    body: input
+  });
+}
+
 export function addTicketTier(eventId, input) {
   return request(`/api/events/${encodeURIComponent(eventId)}/tiers`, {
     method: 'POST',
+    body: input
+  });
+}
+
+export function updateTicketTier(eventId, tierId, input) {
+  return request(`/api/events/${encodeURIComponent(eventId)}/tiers/${encodeURIComponent(tierId)}`, {
+    method: 'PATCH',
     body: input
   });
 }

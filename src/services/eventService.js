@@ -45,6 +45,22 @@ function assertEventOwner(event, ownerId) {
 
 export function createEventService(repository) {
   return {
+    async listMyEvents(ownerId) {
+      const events = (await repository.listEvents()).filter((event) => event.ownerId === ownerId);
+      return {
+        events: await Promise.all(events.map(async (event) => {
+          const tiers = await repository.listTiersForEvent(event.id);
+          return {
+            ...publicEvent(event),
+            tiers: tiers.map((tier) => ({
+              ...tier,
+              seatsLeft: tier.capacity - tier.sold
+            }))
+          };
+        }))
+      };
+    },
+
     async createEvent(details, ownerId) {
       requireRecord(details, 'Event details');
       const startsAt = requireIsoDate(
@@ -68,6 +84,9 @@ export function createEventService(repository) {
       const event = await repository.getEvent(eventId);
       if (!event) throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
       assertEventOwner(event, ownerId);
+      if (event.published) {
+        throw new DomainError('INVALID_STATE', 'Published events can no longer be edited.');
+      }
       requireRecord(details, 'Ticket tier details');
       const name = requireText(details.name, 'Ticket tier name');
       requirePositiveSafeInteger(details.capacity, 'Capacity');
@@ -83,6 +102,57 @@ export function createEventService(repository) {
       };
       await repository.createTier(tier);
       return { ...tier, seatsLeft: tier.capacity };
+    },
+
+    async updateEvent(eventId, details, ownerId) {
+      const event = await repository.getEvent(eventId);
+      if (!event) throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
+      assertEventOwner(event, ownerId);
+      if (event.published) {
+        throw new DomainError('INVALID_STATE', 'Published events can no longer be edited.');
+      }
+      requireRecord(details, 'Event details');
+      const startsAt = requireIsoDate(details.startsAt ?? details.date, 'Event start time');
+      const updated = {
+        ...event,
+        title: requireText(details.title, 'Event title'),
+        city: requireText(details.city, 'Event city'),
+        venue: requireText(details.venue, 'Event venue'),
+        startsAt,
+        date: startsAt
+      };
+      return publicEvent(await repository.updateEvent(updated));
+    },
+
+    async updateTier(eventId, tierId, details, ownerId) {
+      const event = await repository.getEvent(eventId);
+      if (!event) throw new DomainError('NOT_FOUND', `Event "${eventId}" was not found.`);
+      assertEventOwner(event, ownerId);
+      if (event.published) {
+        throw new DomainError('INVALID_STATE', 'Published events can no longer be edited.');
+      }
+      const tier = await repository.getTier(tierId);
+      if (!tier || tier.eventId !== eventId) {
+        throw new DomainError('NOT_FOUND', `Ticket tier "${tierId}" was not found.`);
+      }
+      requireRecord(details, 'Ticket tier details');
+      const updated = {
+        ...tier,
+        name: requireText(details.name, 'Ticket tier name'),
+        priceCents: (() => {
+          requireNonNegativeSafeInteger(details.priceCents, 'Price in cents');
+          return details.priceCents;
+        })(),
+        capacity: (() => {
+          requirePositiveSafeInteger(details.capacity, 'Capacity');
+          return details.capacity;
+        })()
+      };
+      if (updated.capacity < updated.sold) {
+        throw new DomainError('INVALID_STATE', 'Capacity cannot be lower than the number already sold.');
+      }
+      await repository.updateTier(updated);
+      return { ...updated, seatsLeft: updated.capacity - updated.sold };
     },
 
     async publishEvent(eventId, ownerId) {

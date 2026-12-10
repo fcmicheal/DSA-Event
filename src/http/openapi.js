@@ -70,14 +70,18 @@ const openapi = {
     },
     "/api/auth/signup": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Create an account",
         "operationId": "signup",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/SignupRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/SignupRequest"
+              }
             }
           }
         },
@@ -86,26 +90,38 @@ const openapi = {
             "description": "Created account and bearer token",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/AuthSession" }
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "409": { "$ref": "#/components/responses/EmailTaken" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/EmailTaken"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/api/auth/login": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Log in",
         "operationId": "login",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
             }
           }
         },
@@ -114,32 +130,75 @@ const openapi = {
             "description": "Authenticated user and bearer token",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/AuthSession" }
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/InvalidCredentials" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidCredentials"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/api/auth/me": {
       "get": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Get the current user",
         "operationId": "getCurrentUser",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Current account",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/User" }
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthenticated" }
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        }
+      }
+    },
+    "/api/events/mine": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "List events created by the authenticated organizer",
+        "operationId": "listMyEvents",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Organizer-owned draft and live events"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
         }
       }
     },
@@ -150,7 +209,11 @@ const openapi = {
         ],
         "summary": "Create an event",
         "operationId": "createEvent",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -225,7 +288,7 @@ const openapi = {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventList"
-                  }
+                }
               }
             }
           },
@@ -239,6 +302,40 @@ const openapi = {
       }
     },
     "/api/events/{id}": {
+      "patch": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Update an editable draft event",
+        "operationId": "updateDraftEvent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated draft event"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
       "get": {
         "tags": [
           "Events"
@@ -277,7 +374,11 @@ const openapi = {
         ],
         "summary": "Add a ticket tier",
         "operationId": "addTicketTier",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/EventId"
@@ -325,6 +426,45 @@ const openapi = {
         }
       }
     },
+    "/api/events/{id}/tiers/{tierId}": {
+      "patch": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Update an editable draft ticket tier",
+        "operationId": "updateDraftTicketTier",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          },
+          {
+            "$ref": "#/components/parameters/TierId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated draft tier"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/api/events/{id}/publish": {
       "post": {
         "tags": [
@@ -332,7 +472,11 @@ const openapi = {
         ],
         "summary": "Publish an event",
         "operationId": "publishEvent",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/EventId"
@@ -349,14 +493,14 @@ const openapi = {
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -380,7 +524,11 @@ const openapi = {
         ],
         "summary": "Unpublish an event",
         "operationId": "unpublishEvent",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/EventId"
@@ -425,7 +573,11 @@ const openapi = {
         ],
         "summary": "Create a ticket booking",
         "operationId": "createBooking",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -468,21 +620,33 @@ const openapi = {
         }
       },
       "get": {
-        "tags": ["Bookings"],
+        "tags": [
+          "Bookings"
+        ],
         "summary": "List the current user's bookings",
         "operationId": "listBookings",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Bookings belonging to the current attendee",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/BookingList" }
+                "schema": {
+                  "$ref": "#/components/schemas/BookingList"
+                }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthenticated" },
-          "403": { "$ref": "#/components/responses/Forbidden" }
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
         }
       }
     },
@@ -493,7 +657,11 @@ const openapi = {
         ],
         "summary": "Get a booking",
         "operationId": "getBooking",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/BookingReference"
@@ -529,7 +697,11 @@ const openapi = {
         ],
         "summary": "Pay for a booking",
         "operationId": "payBooking",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/BookingReference"
@@ -587,7 +759,11 @@ const openapi = {
         ],
         "summary": "Cancel an unpaid booking",
         "operationId": "cancelBooking",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/BookingReference"
@@ -630,6 +806,15 @@ const openapi = {
     "parameters": {
       "EventId": {
         "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "TierId": {
+        "name": "tierId",
         "in": "path",
         "required": true,
         "schema": {
@@ -715,40 +900,86 @@ const openapi = {
     "schemas": {
       "SignupRequest": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
-          "email": { "type": "string", "format": "email" },
-          "password": { "type": "string", "minLength": 8, "writeOnly": true },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "writeOnly": true
+          },
           "role": {
             "type": "string",
-            "enum": ["attendee", "organizer", "staff"],
+            "enum": [
+              "attendee",
+              "organizer",
+              "staff"
+            ],
             "default": "attendee"
           }
         }
       },
       "LoginRequest": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
-          "email": { "type": "string", "format": "email" },
-          "password": { "type": "string", "writeOnly": true }
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          }
         }
       },
       "User": {
         "type": "object",
-        "required": ["id", "email", "role"],
+        "required": [
+          "id",
+          "email",
+          "role"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "email": { "type": "string", "format": "email" },
-          "role": { "type": "string", "enum": ["attendee", "organizer", "staff"] }
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "attendee",
+              "organizer",
+              "staff"
+            ]
+          }
         }
       },
       "AuthSession": {
         "type": "object",
-        "required": ["user", "token"],
+        "required": [
+          "user",
+          "token"
+        ],
         "properties": {
-          "user": { "$ref": "#/components/schemas/User" },
-          "token": { "type": "string" }
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "token": {
+            "type": "string"
+          }
         }
       },
       "Health": {
@@ -806,7 +1037,8 @@ const openapi = {
           "date",
           "startsAt",
           "published",
-          "status"
+          "status",
+          "createdAt"
         ],
         "properties": {
           "id": {
@@ -838,6 +1070,13 @@ const openapi = {
               "draft",
               "published"
             ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": "string"
           }
         }
       },
@@ -881,6 +1120,12 @@ const openapi = {
           },
           "eventId": {
             "type": "string"
+          },
+          "eventTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "type": "string"
@@ -1134,11 +1379,15 @@ const openapi = {
       },
       "BookingList": {
         "type": "object",
-        "required": ["bookings"],
+        "required": [
+          "bookings"
+        ],
         "properties": {
           "bookings": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Booking" }
+            "items": {
+              "$ref": "#/components/schemas/Booking"
+            }
           }
         }
       },
@@ -1191,7 +1440,9 @@ const openapi = {
         "description": "The email is already registered (EMAIL_TAKEN).",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       },
@@ -1199,7 +1450,9 @@ const openapi = {
         "description": "Email or password is incorrect (INVALID_CREDENTIALS).",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       },
@@ -1265,7 +1518,7 @@ const openapi = {
       }
     }
   }
-};
+}
+;
 
-export { openapi };
 export default openapi;

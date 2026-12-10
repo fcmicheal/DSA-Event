@@ -177,6 +177,31 @@
         }
       }
     },
+    "/api/events/mine": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "List events created by the authenticated organizer",
+        "operationId": "listMyEvents",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Organizer-owned draft and live events"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/api/events": {
       "post": {
         "tags": [
@@ -277,6 +302,40 @@
       }
     },
     "/api/events/{id}": {
+      "patch": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Update an editable draft event",
+        "operationId": "updateDraftEvent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated draft event"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
       "get": {
         "tags": [
           "Events"
@@ -363,6 +422,45 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/tiers/{tierId}": {
+      "patch": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Update an editable draft ticket tier",
+        "operationId": "updateDraftTicketTier",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          },
+          {
+            "$ref": "#/components/parameters/TierId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated draft tier"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -715,6 +813,15 @@
           "minLength": 1
         }
       },
+      "TierId": {
+        "name": "tierId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
       "BookingReference": {
         "name": "reference",
         "in": "path",
@@ -930,7 +1037,8 @@
           "date",
           "startsAt",
           "published",
-          "status"
+          "status",
+          "createdAt"
         ],
         "properties": {
           "id": {
@@ -962,6 +1070,13 @@
               "draft",
               "published"
             ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": "string"
           }
         }
       },
@@ -1005,6 +1120,12 @@
           },
           "eventId": {
             "type": "string"
+          },
+          "eventTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "type": "string"
@@ -1245,6 +1366,11 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Pending bookings hold seats until this time (10 minutes after creation). Expired bookings are cancelled and their seats released."
           },
           "paidAt": {
             "type": "string",

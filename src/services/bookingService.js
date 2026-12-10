@@ -60,6 +60,9 @@ export function createBookingService(
     if (!event || !event.published) {
       throw new DomainError('INVALID_STATE', 'This event is not open for booking.');
     }
+    if (event.ownerId === userId) {
+      throw new DomainError('FORBIDDEN', 'Organizers cannot purchase tickets for their own event.');
+    }
 
     const amountCents = tier.priceCents * quantity;
     if (!Number.isSafeInteger(amountCents)) {

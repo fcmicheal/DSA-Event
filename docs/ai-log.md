@@ -65,3 +65,9 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** Separate login and signup pages, signup without saving a session token, a confirmation state linking back to Login, and Logout controls on the attendee and organizer views that appear only for a valid session with the matching role.
 - **What was wrong (or "nothing"):** The original page displayed both forms at once and automatically saved the signup token; the Logout control was also visible while logged out. Updated the flow and verified signup, manual login, logout, and all 49 tests.
 
+### Prompt 3: persistent editable organizer drafts
+- **What I asked:** Make a created event draft persist with its name and ID in the ticket-tier and publishing section, keep added tiers visible and editable with the event until publish, and use the browser timezone.
+- **What came back:** Session-backed organizer draft state, event and tier edit actions, persisted draft cards, timezone-aware datetime-local values, and API update routes for unpublished event and tier drafts.
+- **What was wrong (or "nothing"):** The previous page stored only the event ID and could not restore event details or tier drafts after refresh; session state now stores the complete draft, update endpoints keep server records editable, and publishing clears the draft.
+- **Rules I was unsure about:** None.
+

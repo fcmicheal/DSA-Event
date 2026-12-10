@@ -27,13 +27,14 @@
           <label>Event title <input name="title" required></label>
           <label>City <input name="city" required></label>
           <label>Venue <input name="venue" required></label>
-          <label>Start date and time <input name="startsAt" type="datetime-local" required></label>
+          <label>Start date and time <input name="startsAt" type="datetime-local" required><small id="event-timezone"></small></label>
           <p class="form-error" role="alert" aria-live="polite"></p>
           <button class="button button-dark" type="submit">Create draft event</button>
         </form>
         <section class="form-panel stack-form">
           <h2>Ticket tier and publishing</h2>
           <p id="selected-event" class="payment-hint">Create an event to add ticket tiers.</p>
+          <div id="tier-draft-list" class="draft-tier-list" aria-live="polite"></div>
           <form id="tier-form" class="stack-form" hidden>
             <label>Tier name <input name="name" required></label>
             <label>Price (₦) <input name="price" type="number" min="0" step="1" required></label>

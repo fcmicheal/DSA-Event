@@ -7,7 +7,12 @@ import {
   login,
   signup
 } from '../public/js/api.js';
-import { getToken } from '../public/js/session.js';
+import {
+  clearOrganizerDraft,
+  getOrganizerDraft,
+  getToken,
+  saveOrganizerDraft
+} from '../public/js/session.js';
 
 test('browser API fetches the server, stores login tokens, and sends bearer authorization', async () => {
   const previousWindow = globalThis.window;
@@ -104,5 +109,46 @@ test('browser API reports server errors instead of returning success-shaped fall
     );
   } finally {
     globalThis.fetch = previousFetch;
+  }
+});
+
+test('organizer draft event and tiers remain in session storage', () => {
+  const previousWindow = globalThis.window;
+  const storage = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key)
+    },
+    sessionStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key)
+    }
+  };
+
+  try {
+    const draft = {
+      event: {
+        id: 'event-1',
+        title: 'Lagos Tech Meetup',
+        city: 'Lagos',
+        venue: 'Landmark Centre',
+        startsAt: '2027-01-17T17:00:00Z'
+      },
+      tiers: [{
+        id: 'tier-1',
+        name: 'General',
+        priceCents: 500000,
+        capacity: 100
+      }]
+    };
+    saveOrganizerDraft(draft);
+    assert.deepEqual(getOrganizerDraft(), draft);
+    clearOrganizerDraft();
+    assert.equal(getOrganizerDraft(), null);
+  } finally {
+    globalThis.window = previousWindow;
   }
 });

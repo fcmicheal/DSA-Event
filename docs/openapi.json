@@ -1367,11 +1367,6 @@
             "type": "string",
             "format": "date-time"
           },
-          "holdExpiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Pending bookings hold seats until this time (10 minutes after creation). Expired bookings are cancelled and their seats released."
-          },
           "paidAt": {
             "type": "string",
             "format": "date-time"
